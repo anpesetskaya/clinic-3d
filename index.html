@@ -245,7 +245,7 @@ const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
-controls.maxPolarAngle = Math.PI / 2 - 0.02;
+controls.maxPolarAngle = Math.PI * 0.44;   // камера не опускается ниже ~10° над полом
 controls.autoRotateSpeed = 0.8;
 
 scene.add(new THREE.HemisphereLight(0xfff8ee, 0xd9cdbb, 1.6));
@@ -1076,13 +1076,28 @@ addEventListener('keydown', e => { if (lb.style.display !== 'flex') return; if (
 function placeLabels() {
   if (!state.labels || !bounds) return;
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  labelsEl.classList.toggle('nonames', camera.position.distanceTo(controls.target) > bounds.size * 1.75 || w < 520);
-  for (const L of labels) {
+  const off = camera.position.clone().sub(controls.target), elev = Math.asin(Math.min(1, off.y / off.length()));   // угол камеры над полом
+  const far = off.length() > bounds.size * 1.75 || w < 520, flat = elev < 0.55;
+  labelsEl.classList.toggle('nonames', false);
+  // сначала крупные помещения; перекрывающиеся подписи: сперва без названия, потом скрываем
+  const placed = [], order = labels.slice().sort((a, b) => (a.el.classList.contains('hot') ? -1 : 0) - (b.el.classList.contains('hot') ? -1 : 0) || (b.r.a || 0) - (a.r.a || 0));
+  for (const L of order) {
     L.v.set(L.r.p[0] - bounds.cx, 0.9, L.r.p[1] - bounds.cz).project(camera);
-    const vis = L.v.z < 1 && Math.abs(L.v.x) < 1.05 && Math.abs(L.v.y) < 1.05;
+    let vis = L.v.z < 1 && Math.abs(L.v.x) < 1.05 && Math.abs(L.v.y) < 1.05;
+    const x = (L.v.x + 1) / 2 * w, y = (1 - L.v.y) / 2 * h, hot = L.el.classList.contains('hot');
+    const span = L.el.querySelector('span'), named = span && !(far || flat) || hot;
+    const box = named ? { x0: x - 62, x1: x + 62, y0: y - 10, y1: y + 34 } : { x0: x - 20, x1: x + 20, y0: y - 10, y1: y + 10 };
+    const hit = b => placed.some(p => b.x0 < p.x1 && p.x0 < b.x1 && b.y0 < p.y1 && p.y0 < b.y1);
+    let showName = named;
+    if (vis && !hot && hit(box)) { showName = false; const nb = { x0: x - 20, x1: x + 20, y0: y - 10, y1: y + 10 }; if (hit(nb)) vis = false; else placed.push(nb); }
+    else if (vis) placed.push(box);
+    if (span) span.style.display = showName ? '' : 'none';
     L.el.style.display = vis ? '' : 'none';
-    if (vis) L.el.style.transform = `translate(${((L.v.x + 1) / 2 * w).toFixed(1)}px,${((1 - L.v.y) / 2 * h).toFixed(1)}px) translate(-50%,-9px)`;
+    if (vis) L.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-9px)`;
   }
+  // контуры соседних этажей бледнеют, когда смотрим сбоку
+  const k = Math.max(0, Math.min(1, (elev - 0.25) / 0.5));
+  ghostMat.shell.opacity = 0.42 * k; ghostMat.plan.opacity = 0.2 * k; ghostMat.shellUp.opacity = 0.16 * k;
 }
 function computeBounds(plan) {
   const xs = plan.floor.map(p => mm(p[0])), zs = plan.floor.map(p => mm(p[1]));
@@ -1117,7 +1132,7 @@ function ghostGeo(p) {
 function buildOthers(plan) {
   const g = new THREE.Group(), i0 = floorIdx(plan); if (i0 < 0) return g;
   const o0 = floorOffset(plan);
-  for (const p of PLANS) { const i = floorIdx(p); if (i < 0 || p === plan) continue;
+  for (const p of PLANS) { const i = floorIdx(p); if (i < 0 || p === plan || Math.abs(i - i0) > 1) continue;   // только соседние этажи
     const { se, pe } = ghostGeo(p), up = i > i0, o = floorOffset(p), gg = new THREE.Group();
     gg.add(new THREE.LineSegments(se, up ? ghostMat.shellUp : ghostMat.shell)); if (!up) gg.add(new THREE.LineSegments(pe, ghostMat.plan));
     gg.position.set(o[0] - o0[0], (i - i0) * FLOOR_H - 0.3 * 0, o[1] - o0[1]); g.add(gg); }

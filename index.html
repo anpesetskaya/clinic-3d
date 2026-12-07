@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Клиника на Сретенке — 3D планировки</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&display=swap&subset=cyrillic" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%231d1d1b%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-size=%2216%22 font-family=%22Arial%22 font-weight=%22bold%22 fill=%22white%22 text-anchor=%22middle%22%3EG%3C/text%3E%3C/svg%3E">
 <meta name="description" content="Интерактивные 3D-планировки G'ART: варианты, ракурсы, мебель, скачивание модели.">
-<meta property="og:title" content="G'ART — 3D планировки">
-<meta property="og:description" content="Посмотрите планировку квартиры в 3D прямо в браузере.">
+<meta property="og:title" content="Клиника на Сретенке — 3D-планировки">
+<meta property="og:description" content="Интерактивные 3D-планировки медицинского центра на Сретенке: подвал и 6 этажей.">
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
 </script>
@@ -103,7 +104,7 @@
   .hud .t{font-family:var(--mono);font-size:15px;letter-spacing:.2em;text-transform:uppercase}
   .hud .s{font-size:12.5px;color:var(--muted);margin-top:4px}
   .quick{position:absolute;right:20px;top:18px;display:flex;gap:8px;z-index:3}
-  .quick button{font:500 12.5px/1 inherit;font-family:inherit;padding:9px 14px;border-radius:20px;border:1px solid #d8d3cb;background:rgba(255,255,255,.92);color:#2b2a28;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .quick button{font-family:inherit;font-weight:500;font-size:12.5px;line-height:1;padding:9px 14px;border-radius:20px;border:1px solid #d8d3cb;background:rgba(255,255,255,.92);color:#2b2a28;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.06)}
   .quick button.on{background:#1d1c1a;color:#fff;border-color:#1d1c1a}
   .hint{position:absolute;right:18px;bottom:16px;font-size:11.5px;color:var(--muted);background:rgba(255,255,255,.85);padding:6px 10px;border-radius:6px;pointer-events:none}
   .tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:12px;padding:5px 8px;border-radius:4px;transform:translate(-50%,-140%);white-space:nowrap;display:none}
@@ -208,7 +209,7 @@
   </main>
 </div>
 <div class="toast" id="toast"></div>
-<div id="intro"><canvas></canvas><div class="skip">нажмите, чтобы пропустить</div><div class="t"><div class="k">Медицинский центр · Сретенка</div><h1>Арете Клиник</h1><div class="line"></div><p class="s">3D-планировки · 7 этажей · подвал, стационар, операционный блок, кабинеты</p><button class="go">Смотреть этажи</button></div></div>
+<div id="intro"><canvas></canvas><div class="skip">нажмите, чтобы пропустить</div><div class="t"><div class="k">Медицинский центр · Сретенка</div><h1>Арете Клиник</h1><div class="line"></div><p class="s">3D-планировки · подвал и 6 этажей · стационар, операционный блок, кабинеты</p><button class="go">Смотреть этажи</button></div></div>
 <div id="lb"><img><div class="c"></div><button class="x">×</button><button class="p">‹</button><button class="n">›</button></div>
 <script>document.write('<script src="data/plans.js?v=' + Date.now().toString(36).slice(0, -4) + '"><\/script>')</script>
 <script type="module">
@@ -1039,7 +1040,7 @@ function buildRooms(plan) {
     el.title = `${r.n} · ${r.name} · ${fmtA(r.a)}`;
     labelsEl.append(el);
     const row = document.createElement('button'); row.className = 'room';
-    row.innerHTML = `<i>${r.n}</i><span>${r.name}${nimg ? ` <i><u>· ${nimg} рендер.</u></i>` : ''}</span><em>${fmtA(r.a)}</em>`;
+    row.innerHTML = `<i>${r.n}</i><span>${r.name}${nimg ? ` <i><u>· ${nimg}&nbsp;рендер.</u></i>` : ''}</span><em>${fmtA(r.a)}</em>`;
     roomsEl.append(row);
     const L = { r, el, row, v: new THREE.Vector3() };
     el.onclick = row.onclick = () => focusRoom(L);
@@ -1073,6 +1074,7 @@ lb.onclick = e => { if (e.target === lb) lb.style.display = 'none'; };
 lb.querySelector('.p').onclick = () => { lbI = (lbI + lbList.length - 1) % lbList.length; lbShow(); };
 lb.querySelector('.n').onclick = () => { lbI = (lbI + 1) % lbList.length; lbShow(); };
 addEventListener('keydown', e => { if (lb.style.display !== 'flex') return; if (e.key === 'Escape') lb.style.display = 'none'; if (e.key === 'ArrowLeft') lb.querySelector('.p').click(); if (e.key === 'ArrowRight') lb.querySelector('.n').click(); });
+function plural(n, a, b, c) { const m = n % 100, d = n % 10; return m > 10 && m < 20 ? c : d === 1 ? a : d > 1 && d < 5 ? b : c; }
 function placeLabels() {
   if (!state.labels || !bounds) return;
   const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -1080,7 +1082,12 @@ function placeLabels() {
   const far = off.length() > bounds.size * 1.75 || w < 520, flat = elev < 0.55;
   labelsEl.classList.toggle('nonames', false);
   // сначала крупные помещения; перекрывающиеся подписи: сперва без названия, потом скрываем
-  const placed = [], order = labels.slice().sort((a, b) => (a.el.classList.contains('hot') ? -1 : 0) - (b.el.classList.contains('hot') ? -1 : 0) || (b.r.a || 0) - (a.r.a || 0));
+  const cr = canvas.getBoundingClientRect(), placed = [];   // элементы интерфейса поверх холста — подписи туда не ставим
+  for (const sel of ['.hud', '.quick', '#stack', '#zoom', '#gal']) for (const e of document.querySelectorAll(sel)) {
+    if (!e.offsetParent && getComputedStyle(e).position !== 'fixed') continue; const q = e.getBoundingClientRect(); if (!q.width || !q.height) continue;
+    placed.push({ x0: q.left - cr.left - 6, x1: q.right - cr.left + 6, y0: q.top - cr.top - 6, y1: q.bottom - cr.top + 6 });
+  }
+  const order = labels.slice().sort((a, b) => (a.el.classList.contains('hot') ? -1 : 0) - (b.el.classList.contains('hot') ? -1 : 0) || (b.r.a || 0) - (a.r.a || 0));
   for (const L of order) {
     L.v.set(L.r.p[0] - bounds.cx, 0.9, L.r.p[1] - bounds.cz).project(camera);
     let vis = L.v.z < 1 && Math.abs(L.v.x) < 1.05 && Math.abs(L.v.y) < 1.05;
@@ -1192,7 +1199,7 @@ function load(plan) {
   Object.assign(sun.shadow.camera, { left: -s * 0.75, right: s * 0.75, top: s * 0.75, bottom: -s * 0.75, near: 0.5, far: s * 4 });
   sun.shadow.camera.updateProjectionMatrix();
   document.getElementById('hudT').textContent = 'Клиника на Сретенке · ' + plan.title;
-  document.getElementById('hudS').textContent = plan.desc + ' · ' + plan.count + ' помещений · ' + String(plan.total).replace('.', ',') + ' м²';
+  document.getElementById('hudS').textContent = plan.desc + ' · ' + plan.count + ' ' + plural(plan.count, 'помещение', 'помещения', 'помещений') + ' · ' + String(plan.total).replace('.', ',') + ' м²';
   buildRooms(plan);
   document.title = `G'ART — ${plan.title}, ${plan.variant.toLowerCase()}`;
   document.querySelectorAll('.plan').forEach(b => b.classList.toggle('on', b.dataset.id === plan.id));
@@ -1204,7 +1211,7 @@ let anim = null;
 function setView(v, instant) {
   state.view = v;
   document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  const s = bounds.size * (camera.aspect < 1 ? Math.min(2.3, 1.0 / camera.aspect) : 1);
+  const s = bounds.size * Math.min(2.3, Math.max(1.08, 1.5 / camera.aspect));   // на узких и квадратных окнах отъезжаем дальше, чтобы этаж влез целиком
   const P = {
     iso: [[s * 0.45, s * 1.25, s * 0.85], [0, 0, 0]],
     iso2: [[-s * 0.5, s * 1.25, -s * 0.8], [0, 0, 0]],

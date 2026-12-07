@@ -27,8 +27,7 @@
   .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);text-align:right;line-height:1.7}
   section{padding:16px 22px 18px;border-bottom:1px solid var(--line)}
   h3{margin:0 0 12px;font-family:var(--mono);font-weight:500;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
-  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-  .plan{text-align:center}
+  .plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
   #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
   .lbl{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;transform-origin:0 0;will-change:transform;pointer-events:auto;cursor:pointer}
   .lbl b{font:600 10.5px/1 var(--mono);background:#1d1c1a;color:#fff;border-radius:9px;padding:3px 6px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
@@ -60,6 +59,8 @@
   .plan:hover{border-color:#bdb9b0}
   .plan.on{border-color:var(--ink);background:#faf9f6}
   .plan b{display:block;font-size:13.5px;font-weight:600}
+  .plans .plan{text-align:center;padding:9px 0}
+  .plans .plan b{white-space:nowrap;font-size:12.5px}
   .plan span{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.35}
   .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
   .seg button{all:unset;cursor:pointer;text-align:center;font-size:12.5px;padding:8px 6px;border:1px solid var(--line);border-radius:6px}
@@ -99,9 +100,10 @@
     .hud .s{font-size:11px}
     .quick{top:auto;bottom:14px;right:12px}
     .quick button{padding:8px 11px;font-size:11.5px}
-    .plans{grid-template-columns:repeat(6,1fr);gap:4px}
+    .plans{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
     .plan{padding:8px 2px}
     .plan b{font-size:11.5px}
+    .plans .plan b{font-size:11px;letter-spacing:-.2px}
     #rooms{max-height:150px}
     .lbl span{max-width:84px;font-size:9.5px}
     .hint{display:none}

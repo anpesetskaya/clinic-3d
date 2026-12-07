@@ -1381,7 +1381,7 @@ renderer.setAnimationLoop(now => {
   el.addEventListener('click', close);
   setTimeout(() => { if (window.__introT === undefined) close(); }, 6000);
 })();
-window.__ready = true; window.__viewer = { camera, controls, THREE, setOrtho(){ camera.fov=7; camera.updateProjectionMatrix(); camera.position.set(0,bounds.size*11,0.001); controls.target.set(0,0,0); controls.update(); } };
+window.__ready = true; window.__viewer = { camera, controls, THREE, get bounds(){ return bounds }, setOrtho(){ camera.fov=7; camera.updateProjectionMatrix(); camera.position.set(0,bounds.size*11,0.001); controls.target.set(0,0,0); controls.update(); } };
 </script>
 </body>
 </html>

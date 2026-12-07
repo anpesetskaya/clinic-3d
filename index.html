@@ -133,7 +133,7 @@
       <div class="row on" data-t="furniture">Мебель <i class="sw"></i></div>
       <div class="row on" data-t="labels">Подписи помещений <i class="sw"></i></div>
       <div class="row on" data-t="cut">Срез стен на 1,2 м <i class="sw"></i></div>
-      <div class="row on" data-t="scheme">План на полу <i class="sw"></i></div>
+      <div class="row" data-t="scheme">План на полу <i class="sw"></i></div>
       <div class="row on" data-t="people">Люди <i class="sw"></i></div>
       <div class="row" data-t="spin">Автовращение <i class="sw"></i></div>
     </section>
@@ -196,7 +196,7 @@ controls.dampingFactor = 0.08;
 controls.maxPolarAngle = Math.PI / 2 - 0.02;
 controls.autoRotateSpeed = 0.8;
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d2c8, 1.6));
+scene.add(new THREE.HemisphereLight(0xfff8ee, 0xd9cdbb, 1.6));
 const sun = new THREE.DirectionalLight(0xfff6ea, 2.0);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -206,15 +206,15 @@ scene.add(sun, sun.target);
 
 const WALL_H = 2.7, CUT_H = 1.2;
 const BASE = {
-  wall: new THREE.MeshStandardMaterial({ color: 0xf1eee8, roughness: 0.95 }),
+  wall: new THREE.MeshStandardMaterial({ color: 0xece3d6, roughness: 0.95 }),
   wallTop: new THREE.MeshStandardMaterial({ color: 0x3b3a37, roughness: 1 }),
-  wood: new THREE.MeshStandardMaterial({ color: 0xb08d6a, roughness: 0.7 }),
-  cab: new THREE.MeshStandardMaterial({ color: 0xe7e2d8, roughness: 0.6 }),
-  kitchen: new THREE.MeshStandardMaterial({ color: 0xdcd6cc, roughness: 0.55 }),
-  top: new THREE.MeshStandardMaterial({ color: 0xcfc8bc, roughness: 0.35 }),
+  wood: new THREE.MeshStandardMaterial({ color: 0x7a5a44, roughness: 0.5 }),
+  cab: new THREE.MeshStandardMaterial({ color: 0x6a4e3b, roughness: 0.5 }),
+  kitchen: new THREE.MeshStandardMaterial({ color: 0xe3dbcf, roughness: 0.5 }),
+  top: new THREE.MeshStandardMaterial({ color: 0xd2c6b5, roughness: 0.3 }),
   white: new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.25 }),
-  fabric: new THREE.MeshStandardMaterial({ color: 0x8e979c, roughness: 1 }),
-  fabric2: new THREE.MeshStandardMaterial({ color: 0xa7adb0, roughness: 1 }),
+  fabric: new THREE.MeshStandardMaterial({ color: 0xcdbca6, roughness: 1 }),
+  fabric2: new THREE.MeshStandardMaterial({ color: 0xd9cbb8, roughness: 1 }),
   linen: new THREE.MeshStandardMaterial({ color: 0xf3efe7, roughness: 1 }),
   bedframe: new THREE.MeshStandardMaterial({ color: 0x7d6754, roughness: 0.8 }),
   dark: new THREE.MeshStandardMaterial({ color: 0x1f1f1f, roughness: 0.3 }),
@@ -222,18 +222,27 @@ const BASE = {
   glass: new THREE.MeshStandardMaterial({ color: 0xa9cfe6, roughness: 0.05, transparent: true, opacity: 0.35, depthWrite: false }),
   frame: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }),
   tray: new THREE.MeshStandardMaterial({ color: 0xd9dee0, roughness: 0.3 }),
-  arm: new THREE.MeshStandardMaterial({ color: 0xc9b9a2, roughness: 1 }),
+  arm: new THREE.MeshStandardMaterial({ color: 0xc8b49a, roughness: 1 }),
   steel: new THREE.MeshStandardMaterial({ color: 0xbfc5c9, roughness: 0.32, metalness: 0.35 }),
+  door: new THREE.MeshStandardMaterial({ color: 0x6f513d, roughness: 0.5 }),
+  stone: new THREE.MeshStandardMaterial({ color: 0xe4ddd1, roughness: 0.55 }),
+  leather: new THREE.MeshStandardMaterial({ color: 0xd9c6ad, roughness: 0.55 }),
+  screen: new THREE.MeshStandardMaterial({ color: 0x23272b, roughness: 0.15, emissive: 0x1d2a33, emissiveIntensity: 0.4 }),
+  nosing: new THREE.MeshStandardMaterial({ color: 0x9a8f80, roughness: 0.6 }),
+  liftsteel: new THREE.MeshStandardMaterial({ color: 0xc3c4c2, roughness: 0.28, metalness: 0.7 }),
+  liftdoor: new THREE.MeshStandardMaterial({ color: 0xb7b4ad, roughness: 0.22, metalness: 0.75 }),
+  liftfloor: new THREE.MeshStandardMaterial({ color: 0x5b5753, roughness: 0.4 }),
+  doorframe: new THREE.MeshStandardMaterial({ color: 0x5c4232, roughness: 0.5 }),
   pad: new THREE.MeshStandardMaterial({ color: 0x4d5a66, roughness: 0.8 }),
-  blanket: new THREE.MeshStandardMaterial({ color: 0xb9cdd6, roughness: 1 }),
+  blanket: new THREE.MeshStandardMaterial({ color: 0xe9e0d2, roughness: 1 }),
   locker: new THREE.MeshStandardMaterial({ color: 0xd4dbe0, roughness: 0.55 }),
   lampglow: new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: 0xfff0c0, emissiveIntensity: 0.9, roughness: 0.4 }),
 };
 const std = (color, roughness = 0.6, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
 Object.assign(BASE, {
-  black: std(0x2a2a2a, 0.4), walnut: std(0x5a3a26, 0.6), woodWarm: std(0x9a6a40, 0.8), velvet: std(0x8e979c, 1),
+  black: std(0xc9a56a, 0.35, { metalness: 0.35 }), walnut: std(0x5a3a26, 0.6), woodWarm: std(0x9a6a40, 0.8), velvet: std(0x8e979c, 1),
   vanity: std(0xd9d4cc, 0.5), marble: std(0xe9e4dc, 0.25), rug: std(0xbcb3a5, 1),
-  brass: std(0xb58b4c, 0.3, { metalness: 0.8 }), bulb: std(0xfff1d0, 0.4, { emissive: 0xffd9a0, emissiveIntensity: 1.6 }),
+  brass: std(0xc9a56a, 0.35, { metalness: 0.35 }), bulb: std(0xfff1d0, 0.4, { emissive: 0xffd9a0, emissiveIntensity: 1.6 }),
 });
 // тёмная палитра по мудборду: бордо, глубокий зелёный, чёрный, латунь
 const DARK = {
@@ -248,7 +257,7 @@ const DARK = {
 let M = BASE;
 
 let peopleGroup, root, wallsGroup, furnGroup, floorMesh, floorMatPlain, floorMatScheme, bounds;
-const state = { labels: true, people: true, furniture: true, cut: true, scheme: true, spin: false, view: 'iso' };
+const state = { labels: true, people: true, furniture: true, cut: true, scheme: false, spin: false, view: 'iso' };
 
 const mm = v => v / 1000;
 function shapeFrom(pts) { // plan mm (x, y↓) → shape (x, -y) so that after rotateX(-90°) y↓ becomes +z
@@ -267,6 +276,79 @@ function cyl(r, h, mat, x, y, z, seg = 32) {
   m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m;
 }
 
+function bedPanel(f, h) { // стеновая панель под орех за изголовьем и медицинская консоль (высота — по срезу стен)
+  const { cx, cz, w, d } = rectInfo(f.r), g = new THREE.Group(), horiz = f.head === 'left' || f.head === 'right';
+  const L = horiz ? w : d, W = horiz ? d : w, H = h - 0.004;
+  g.add(box(W + 0.7, H, 0.03, M.wood, 0, H / 2, -L / 2 - 0.045));
+  if (H > 1.42) { g.add(box(W * 0.75, 0.16, 0.06, M.white, 0, 1.32, -L / 2 - 0.01)); for (let i = 0; i < 4; i++) g.add(box(0.06, 0.06, 0.01, M.steel, -W * 0.25 + i * W * 0.17, 1.32, -L / 2 + 0.025)); }
+  if (H > 2.2) g.add(box(W + 0.7, 0.02, 0.05, M.lampglow, 0, H - 0.05, -L / 2 - 0.02));
+  g.position.set(cx, 0, cz); g.rotation.y = { top: 0, bottom: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 }[f.head || 'top'];
+  g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.name = 'Стеновая панель'; } });
+  return g;
+}
+function buildFlight(s, h) { // марш: ступени, подступенки, поручень; выше среза не рисуем
+  const g = new THREE.Group(), [x0, y0, x1, y1] = s.r, L = x1 - x0, W = y1 - y0, n = Math.max(3, Math.round(L / 0.3)), run = L / n, rise = (s.z1 - s.z0) / n;
+  for (let i = 0; i < n; i++) {
+    const top = s.z0 + rise * (i + 1); if (top > h + 0.001) break;
+    const x = s.d > 0 ? x0 + run * (i + 0.5) : x1 - run * (i + 0.5);
+    const th = s.z0 > 0 ? rise + 0.22 : top;   // верхний марш — ступени на косоуре, без сплошного массива до пола
+    g.add(box(run + 0.005, th, W - 0.02, M.stone, x, top - th / 2, (y0 + y1) / 2));
+    g.add(box(run * 0.18, 0.012, W - 0.1, M.nosing, x + s.d * run * 0.38, top + 0.006, (y0 + y1) / 2));
+  }
+  // поручень по внутренней кромке марша, до высоты среза
+  if (s.inner) {
+    const zr = s.inner > 0 ? y1 - 0.04 : y0 + 0.04, xa = s.d > 0 ? x0 : x1, xb = s.d > 0 ? x1 : x0;
+    const frac = Math.min(1, Math.max(0, (h - 0.95 - s.z0) / (s.z1 - s.z0)));
+    if (frac > 0.05) {
+      const A = new THREE.Vector3(xa, s.z0 + 0.9, zr), B = new THREE.Vector3(xa + (xb - xa) * frac, s.z0 + 0.9 + (s.z1 - s.z0) * frac, zr);
+      const v = B.clone().sub(A), rail = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, v.length(), 10), M.brass);
+      rail.position.copy(A).add(B).multiplyScalar(0.5); rail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize()); g.add(rail);
+      for (let t = 0; t <= 1.001; t += 0.25) { const p = A.clone().lerp(B, t); g.add(box(0.015, 0.9, 0.015, M.brass, p.x, p.y - 0.45, zr)); }
+    }
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.name = 'Лестница'; } });
+  return g;
+}
+function buildLift(r, hall, h) { // лифт: шахта, кабина из шлифованной стали, двери со стороны холла
+  const g = new THREE.Group(), [x0, y0, x1, y1] = r, cx = (x0 + x1) / 2, cz = (y0 + y1) / 2, W = x1 - x0, D = y1 - y0;
+  const H = Math.min(h - 0.004, 2.3);
+  g.add(box(W, 0.02, D, M.liftfloor, cx, 0.01, cz));
+  let side = 'x0';
+  if (hall) { const ds = { x0: Math.abs(hall[0] - x0), x1: Math.abs(hall[0] - x1), y0: Math.abs(hall[1] - y0), y1: Math.abs(hall[1] - y1) }; side = Object.keys(ds).sort((a, b) => ds[a] - ds[b])[0]; }
+  const t = 0.03, wall = (a, b, c, d) => g.add(box(a, H, b, M.liftsteel, c, H / 2, d));
+  if (side !== 'x0') wall(t, D - 0.1, x0 + 0.06, cz); if (side !== 'x1') wall(t, D - 0.1, x1 - 0.06, cz);
+  if (side !== 'y0') wall(W - 0.1, t, cx, y0 + 0.06); if (side !== 'y1') wall(W - 0.1, t, cx, y1 - 0.06);
+  // двери: две створки, чуть приоткрыты, с рамой
+  const horiz = side === 'y0' || side === 'y1', span = (horiz ? W : D) * 0.62, dh = Math.min(2.1, h - 0.004);
+  const px = side === 'x0' ? x0 + 0.03 : side === 'x1' ? x1 - 0.03 : cx, pz = side === 'y0' ? y0 + 0.03 : side === 'y1' ? y1 - 0.03 : cz;
+  const fr = new THREE.Group(); fr.position.set(px, 0, pz); fr.rotation.y = horiz ? 0 : Math.PI / 2; g.add(fr);
+  fr.add(box(span / 2 - 0.08, dh, 0.03, M.liftdoor, -span / 4 - 0.06, dh / 2, 0), box(span / 2 - 0.08, dh, 0.03, M.liftdoor, span / 4 + 0.06, dh / 2, 0));
+  [-1, 1].forEach(s => fr.add(box(0.06, dh, 0.06, M.liftsteel, s * (span / 2 + 0.03), dh / 2, 0)));
+  if (h > 2.15) fr.add(box(span + 0.12, 0.08, 0.06, M.liftsteel, 0, 2.14, 0));
+  g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.name = 'Лифт'; } });
+  return g;
+}
+function buildDoor(d, h) { // распашная дверь: полотно в открытом положении, наличник, перемычка над проёмом
+  const g = new THREE.Group();
+  const [hx, hz] = d.h, [cx, cz] = d.c, [ox, oz] = d.o;
+  const W = Math.hypot(cx - hx, cz - hz), ux = (cx - hx) / W, uz = (cz - hz) / W, nx = -uz, nz = ux;
+  const LH = Math.min(2.05, h - 0.004), DH = 2.1;
+  // полотно: от петли к открытому положению
+  const ang = Math.atan2(oz - hz, ox - hx), leaf = new THREE.Group();
+  leaf.add(box(W - 0.02, LH - 0.01, 0.04, M.door, (W - 0.02) / 2 + 0.01, LH / 2, 0));
+  if (LH > 1.05) { // ручка с двух сторон
+    [-1, 1].forEach(s => { leaf.add(box(0.13, 0.018, 0.018, M.steel, W - 0.12, 1.0, s * 0.045)); leaf.add(box(0.04, 0.04, 0.012, M.steel, W - 0.07, 1.0, s * 0.026)); });
+  }
+  leaf.position.set(hx, 0, hz); leaf.rotation.y = -ang; g.add(leaf);
+  // коробка: стойки у обоих откосов и перемычка
+  const t = Math.max(d.t || 0.12, 0.08) + 0.02, mx = (hx + cx) / 2 + nx * (d.off || 0), mz = (hz + cz) / 2 + nz * (d.off || 0), a2 = Math.atan2(uz, ux);
+  const fr = new THREE.Group(); fr.position.set(mx, 0, mz); fr.rotation.y = -a2; g.add(fr);
+  const fh = Math.min(DH, h - 0.004);
+  [-1, 1].forEach(s => fr.add(box(0.05, fh, t, M.doorframe, s * (W / 2 + 0.005), fh / 2, 0)));
+  if (h > DH) fr.add(box(W + 0.06, 0.05, t, M.doorframe, 0, DH - 0.025, 0), box(W + 0.02, h - DH - 0.004, Math.max(t - 0.02, 0.08), M.wall, 0, DH + (h - DH - 0.004) / 2, 0));
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.name = 'Дверь'; } });
+  return g;
+}
 function buildWalls(plan, h) {
   const g = new THREE.Group();
   for (const w of plan.walls) {
@@ -295,6 +377,10 @@ function buildWalls(plan, h) {
     wg.rotation.y = -ang;
     g.add(wg);
   }
+  for (const d of plan.doors || []) g.add(buildDoor(d, h));
+  for (const s of plan.stairs || []) g.add(buildFlight(s, h));
+  for (const f of plan.furniture || []) if (f.t === 'hbed' && f.panel) g.add(bedPanel(f, h));
+  for (const r of plan.lifts || []) g.add(buildLift(r, plan.liftHall, h));
   if (plan.style && plan._wallMap) paintWalls(g, plan);
   return g;
 }
@@ -334,6 +420,33 @@ function paintWalls(g, plan) {
   });
 }
 
+// пол по рендерам: камень в холлах, дерево в палатах и кабинетах, плитка в мокрых зонах, медицинский ПВХ в чистой зоне
+const FLOOR = { hall: ['#e7dfd2', '#d3c9ba', 0.6, 1.2], wood: ['#d6c3a6', '#c5af90', 0.18, 1.2], wet: ['#dcd6cc', '#c7beb1', 0.3, 0.3], clean: ['#dde0dc', null, 0, 0] };
+function paintFloors(plan, x0, y0, x1, y1) {
+  const P = 110, W = Math.round((x1 - x0) * P), H = Math.round((y1 - y0) * P);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  c.fillStyle = '#e2dace'; c.fillRect(0, 0, W, H);
+  const X = v => (v - x0) * P, Y = v => (v - y0) * P;
+  const ox = 0, oz = 0;
+  for (const r of plan.rooms) {
+    if (!r.poly || r.poly.length < 3) continue;
+    const f = FLOOR[r.kind] || FLOOR.hall;
+    c.save(); c.beginPath(); r.poly.forEach(([px, py], i) => { const a = X(px - ox), b = Y(py - oz); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.closePath();
+    c.fillStyle = f[0]; c.fill(); c.clip();
+    if (f[1]) {
+      c.strokeStyle = f[1]; c.lineWidth = 1;
+      const sx = f[2] * P, sy = f[3] * P;
+      for (let y = 0, row = 0; y < H; y += sy, row++) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+        const sh = (r.kind === 'wood' || r.kind === 'hall') && row % 2 ? sx / 2 : 0;
+        if (r.kind === 'wood') { for (let x = (row * 0.37 % 1) * sy; x < W; x += sy) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + sx); c.stroke(); } }
+        else for (let x = sh; x < W; x += sx) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + sy); c.stroke(); } }
+      if (r.kind === 'wood') { // доски вдоль: шаг sx по вертикали — рисуем полосы
+        c.globalAlpha = 0.05; for (let y = 0; y < H; y += sx) { c.fillStyle = Math.sin(y * 7.3) > 0 ? '#8a6a45' : '#fff'; c.fillRect(0, y, W, sx); } c.globalAlpha = 1; }
+    }
+    c.restore();
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+}
 function buildFloor(plan) {
   const geo = new THREE.ShapeGeometry(shapeFrom(plan.floor));
   geo.rotateX(-Math.PI / 2);
@@ -341,6 +454,7 @@ function buildFloor(plan) {
   const pos = geo.attributes.position, uv = geo.attributes.uv;
   for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - x0) / (x1 - x0), 1 - (pos.getZ(i) - y0) / (y1 - y0));
   floorMatPlain = new THREE.MeshStandardMaterial({ color: 0xe6dfd3, roughness: 0.9 });
+  if (plan.rooms && plan.rooms.some(r => r.poly && r.poly.length)) { floorMatPlain.color.set(0xffffff); floorMatPlain.roughness = 0.6; floorMatPlain.map = paintFloors(plan, x0, y0, x1, y1); }
   if (plan.style) {
     const t = new THREE.TextureLoader().load(plan.style.floor);
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -414,20 +528,32 @@ const B = {
     g.add(top, cyl(0.06, f.h - 0.04, M.dark, x, (f.h - 0.04) / 2, z - f.l * 0.25), cyl(0.06, f.h - 0.04, M.dark, x, (f.h - 0.04) / 2, z + f.l * 0.25));
     return g;
   },
-  desk(f) {
-    const g = new THREE.Group();
-    g.add(box(f.w, 0.04, f.d, M.wood, 0, 0.74, 0));
-    for (const sx of [-1, 1]) g.add(box(0.04, 0.72, f.d - 0.08, M.dark, sx * (f.w / 2 - 0.05), 0.36, 0));
+  desk(f) { // стол: орех, латунное основание-рама; у рабочих мест — монитор и клавиатура
+    const g = new THREE.Group(), w = f.w, d = f.d;
+    g.add(box(w, 0.035, d, M.wood, 0, 0.745, 0));
+    const long = w >= d, L = long ? w : d, D = long ? d : w;
+    for (const s of [-1, 1]) { const leg = new THREE.Group(); leg.position.set(long ? s * (L / 2 - 0.06) : 0, 0, long ? 0 : s * (L / 2 - 0.06)); if (!long) leg.rotation.y = Math.PI / 2;
+      leg.add(box(0.022, 0.71, 0.022, M.brass, 0, 0.36, -(D / 2 - 0.06)), box(0.022, 0.71, 0.022, M.brass, 0, 0.36, D / 2 - 0.06), box(0.022, 0.022, D - 0.1, M.brass, 0, 0.012, 0), box(0.022, 0.022, D - 0.1, M.brass, 0, 0.715, 0)); g.add(leg); }
+    if (/рабоч|врач/i.test(f.n || '') && L > 0.9) {
+      const mon = new THREE.Group(); mon.position.set(0, 0.765, 0);
+      mon.add(box(0.5, 0.32, 0.02, M.dark, 0, 0.3, 0), box(0.46, 0.28, 0.005, M.screen, 0, 0.3, 0.012), box(0.06, 0.16, 0.04, M.steel, 0, 0.08, -0.03), box(0.2, 0.01, 0.15, M.steel, 0, 0.005, -0.03), box(0.38, 0.012, 0.12, M.white, 0, 0.006, 0.22));
+      const face = f.face !== undefined ? f.face : 0; mon.rotation.y = face; if (long) mon.position.z = -d * 0.18; else { mon.position.x = -w * 0.18; mon.rotation.y = Math.PI / 2; }
+      g.add(mon);
+    }
     g.position.set(f.p[0], 0, f.p[1]); g.rotation.y = -f.rot * Math.PI / 180;
     return g;
   },
-  chair(f) {
+
+  chair(f) { // мягкий стул: бежевая обивка, скруглённая спинка, тонкие ножки
     const g = new THREE.Group();
-    g.add(box(0.44, 0.05, 0.44, M.arm, 0, 0.46, 0), box(0.44, 0.4, 0.05, M.arm, 0, 0.7, -0.2));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.03, 0.44, 0.03, M.dark, sx * 0.19, 0.22, sz * 0.19));
+    const seat = cyl(0.23, 0.07, M.fabric, 0, 0.47, 0.01, 24); seat.scale.set(1, 1, 0.95); g.add(seat);
+    const back = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.36, 24, 1, true, Math.PI * 0.62, Math.PI * 0.76), M.fabric); back.material.side = THREE.DoubleSide;
+    back.position.set(0, 0.72, 0.02); back.scale.set(1, 1, 0.85); g.add(back);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = box(0.018, 0.45, 0.018, M.brass, sx * 0.16, 0.22, sz * 0.15); l.rotation.z = sx * 0.06; l.rotation.x = -sz * 0.06; g.add(l); }
     g.position.set(f.p[0], 0, f.p[1]); g.rotation.y = f.rot * Math.PI / 180;
     return g;
   },
+
   stool(f) {
     const g = new THREE.Group(), [x, z] = f.p, h = f.n === 'Пуф' ? 0.45 : 0.72;
     if (f.n === 'Пуф') { g.add(cyl(0.2, 0.44, M.fabric2, x, 0.22, z, 32)); return g; }
@@ -598,8 +724,8 @@ const B = {
   couch(f) { // медицинская кушетка
     const { cx, cz, w, d } = rectInfo(f.r), g = new THREE.Group(), horiz = f.head === 'left' || f.head === 'right';
     const L = horiz ? w : d, W = horiz ? d : w;
-    g.add(box(W, 0.08, L, M.pad, 0, 0.56, 0), box(W - 0.04, 0.04, L - 0.04, M.steel, 0, 0.5, 0));
-    const hr = box(W, 0.07, 0.42, M.pad, 0, 0.64, -L / 2 + 0.2); hr.rotation.x = 0.25; g.add(hr);
+    g.add(box(W, 0.08, L, M.leather, 0, 0.56, 0), box(W - 0.04, 0.04, L - 0.04, M.steel, 0, 0.5, 0));
+    const hr = box(W, 0.07, 0.42, M.leather, 0, 0.64, -L / 2 + 0.2); hr.rotation.x = 0.25; g.add(hr);
     [-1, 1].forEach(s => [-1, 1].forEach(t => g.add(box(0.035, 0.48, 0.035, M.steel, s * (W / 2 - 0.05), 0.24, t * (L / 2 - 0.08)))));
     g.position.set(cx, 0, cz); g.rotation.y = { top: 0, bottom: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 }[f.head || 'top']; return g;
   },
@@ -697,12 +823,17 @@ const B = {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.03, 0.44, 0.03, M.brass, sx * 0.19, 0.22, sz * 0.19));
     g.position.set(f.p[0], 0, f.p[1]); g.rotation.y = f.rot; return g;
   },
-  office(f) {
-    const g = new THREE.Group();
-    const om = M[f.c] || M.black;
-    g.add(box(0.52, 0.09, 0.5, om, 0, 0.48, 0), box(0.5, 0.55, 0.07, om, 0, 0.82, -0.22), cyl(0.03, 0.42, M.metal, 0, 0.22, 0, 12), cyl(0.3, 0.03, M.metal, 0, 0.03, 0, 5));
+  office(f) { // кресло руководителя: бежевая кожа, высокая спинка, хромированная крестовина
+    const g = new THREE.Group(), L = M.leather;
+    const seat = cyl(0.27, 0.09, L, 0, 0.48, 0.02, 28); seat.scale.set(1, 1, 0.92); g.add(seat);
+    const back = box(0.5, 0.62, 0.08, L, 0, 0.86, -0.21); back.rotation.x = -0.12; g.add(back);
+    const top = cyl(0.25, 0.08, L, 0, 1.17, -0.25, 24); top.rotation.x = Math.PI / 2; top.scale.set(1, 1, 0.5); g.add(top);
+    for (const s of [-1, 1]) g.add(box(0.05, 0.03, 0.3, M.steel, s * 0.28, 0.66, 0.0), box(0.02, 0.17, 0.02, M.steel, s * 0.28, 0.57, -0.08));
+    g.add(cyl(0.028, 0.36, M.steel, 0, 0.25, 0, 12));
+    for (let i = 0; i < 5; i++) { const a = i * 2 * Math.PI / 5, l = box(0.3, 0.03, 0.04, M.steel, Math.cos(a) * 0.15, 0.06, Math.sin(a) * 0.15); l.rotation.y = -a; g.add(l, cyl(0.03, 0.04, M.dark, Math.cos(a) * 0.3, 0.025, Math.sin(a) * 0.3, 10)); }
     g.position.set(f.p[0], 0, f.p[1]); g.rotation.y = f.rot; return g;
   },
+
   bar(f) { const g = new THREE.Group(), [x, z] = f.p; g.add(cyl(0.2, 0.07, M.velvet, x, 0.74, z), cyl(0.025, 0.7, M.brass, x, 0.35, z, 12), cyl(0.18, 0.02, M.brass, x, 0.01, z)); return g; },
   tv2(f) { const g = new THREE.Group(); g.add(box(f.w, f.w * 0.57, 0.04, M.dark, 0, f.e, 0)); g.position.set(f.p[0], 0, f.p[1]); g.rotation.y = f.rot; return g; },
   fbath(f) {
@@ -870,7 +1001,7 @@ function load(plan) {
   }
   current = plan;
   M = plan.style ? Object.assign({}, BASE, DARK) : BASE;
-  state.scheme = !plan.style;
+  state.scheme = false;
   document.querySelector('.row[data-t="scheme"]').classList.toggle('on', state.scheme);
   document.querySelector('.row[data-t="people"]').style.display = (plan.people && plan.people.length) ? '' : 'none';
   renderer.toneMappingExposure = plan.style ? 1.45 : 1.05;

@@ -1096,8 +1096,8 @@ function placeLabels() {
     if (vis) L.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-9px)`;
   }
   // контуры соседних этажей бледнеют, когда смотрим сбоку
-  const k = Math.max(0, Math.min(1, (elev - 0.25) / 0.5));
-  ghostMat.shell.opacity = 0.42 * k; ghostMat.plan.opacity = 0.2 * k; ghostMat.shellUp.opacity = 0.16 * k;
+  const k = 0.45 + 0.55 * Math.max(0, Math.min(1, (elev - 0.25) / 0.5));   // сбоку тусклее, но не пропадают
+  GHOST_DN.forEach((v, d) => { ghostMat.shellD[d].opacity = v[0] * k; ghostMat.planD[d].opacity = v[1] * k; }); ghostMat.shellUp.opacity = 0.14 * k;
 }
 function computeBounds(plan) {
   const xs = plan.floor.map(p => mm(p[0])), zs = plan.floor.map(p => mm(p[1]));
@@ -1117,7 +1117,10 @@ function floorOffset(p) {   // совмещение листов: по мало�
   if (a && r) return [r[0] - a[0], r[1] - a[1]];
   const b0 = bb(p), b1 = bb(ref); return [b1[0] - b0[0], b1[1] - b0[1]];
 }
-const ghostMat = { shell: new THREE.LineBasicMaterial({ color: 0x8f7d66, transparent: true, opacity: 0.42, depthWrite: false }), plan: new THREE.LineBasicMaterial({ color: 0xa8957b, transparent: true, opacity: 0.2, depthWrite: false }),
+const lineMat = (c, o) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false });
+const GHOST_DN = [[0.5, 0.26], [0.3, 0.14], [0.16, 0.07]];   // этаж ниже на 1, 2, 3: контур и план стен
+const ghostMat = {
+  shellD: GHOST_DN.map(v => lineMat(0x8f7d66, v[0])), planD: GHOST_DN.map(v => lineMat(0xa8957b, v[1])), shell: new THREE.LineBasicMaterial({ color: 0x8f7d66, transparent: true, opacity: 0.42, depthWrite: false }), plan: new THREE.LineBasicMaterial({ color: 0xa8957b, transparent: true, opacity: 0.2, depthWrite: false }),
   shellUp: new THREE.LineBasicMaterial({ color: 0x8f7d66, transparent: true, opacity: 0.16, depthWrite: false }), planUp: new THREE.LineBasicMaterial({ color: 0xa8957b, transparent: true, opacity: 0.09, depthWrite: false }) };
 function ghostGeo(p) {
   if (p._ghost) return p._ghost;
@@ -1132,9 +1135,9 @@ function ghostGeo(p) {
 function buildOthers(plan) {
   const g = new THREE.Group(), i0 = floorIdx(plan); if (i0 < 0) return g;
   const o0 = floorOffset(plan);
-  for (const p of PLANS) { const i = floorIdx(p); if (i < 0 || p === plan || Math.abs(i - i0) > 1) continue;   // только соседние этажи
+  for (const p of PLANS) { const i = floorIdx(p); if (i < 0 || p === plan || i - i0 > 1 || i0 - i > 3) continue;   // три этажа вниз и один вверх
     const { se, pe } = ghostGeo(p), up = i > i0, o = floorOffset(p), gg = new THREE.Group();
-    gg.add(new THREE.LineSegments(se, up ? ghostMat.shellUp : ghostMat.shell)); if (!up) gg.add(new THREE.LineSegments(pe, ghostMat.plan));
+    const dn = i0 - i; gg.add(new THREE.LineSegments(se, up ? ghostMat.shellUp : ghostMat.shellD[dn - 1])); if (!up) gg.add(new THREE.LineSegments(pe, ghostMat.planD[dn - 1]));
     gg.position.set(o[0] - o0[0], (i - i0) * FLOOR_H - 0.3 * 0, o[1] - o0[1]); g.add(gg); }
   return g;
 }

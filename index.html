@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Клиника на Сретенке — 3D планировки</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%231d1d1b%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-size=%2216%22 font-family=%22Arial%22 font-weight=%22bold%22 fill=%22white%22 text-anchor=%22middle%22%3EG%3C/text%3E%3C/svg%3E">
 <meta name="description" content="Интерактивные 3D-планировки G'ART: варианты, ракурсы, мебель, скачивание модели.">
@@ -30,8 +30,18 @@
   #intro .skip{position:absolute;right:22px;top:18px;font:500 10px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:#9a8c7a}
   #intro .line{width:0;height:1px;background:#b9a88f;margin:0 auto;transition:width 1.4s ease .3s}
   #intro.on .line{width:120px}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  canvas{touch-action:none}
+  html,body{touch-action:manipulation;overscroll-behavior:none;margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
   #app{display:grid;grid-template-columns:300px 1fr;height:100dvh}
+  .mtabs{display:none}
+  #zoom{position:absolute;right:18px;top:50%;transform:translateY(-50%);z-index:3;display:flex;flex-direction:column;border:1px solid #e1dcd3;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.9);box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  #zoom button{all:unset;cursor:pointer;width:38px;height:38px;text-align:center;line-height:38px;font-size:20px;color:#2a2520;user-select:none}
+  #zoom button+button{border-top:1px solid #e1dcd3}
+  #zoom button:hover{background:#f3efe8}
+  #stack{position:absolute;left:18px;top:50%;transform:translateY(-50%);z-index:3;display:flex;flex-direction:column-reverse;gap:4px}
+  #stack button{all:unset;cursor:pointer;width:46px;padding:5px 0;text-align:center;font:600 10.5px var(--mono);color:#8a8378;background:rgba(255,255,255,.85);border:1px solid #e1dcd3;border-radius:5px;transition:all .2s}
+  #stack button:hover{border-color:#9c907e;color:#2a2520}
+  #stack button.on{background:#1d1c1a;color:#fff;border-color:#1d1c1a;width:56px;margin-left:-5px}
   aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;display:flex;flex-direction:column}
   .brand{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 22px 18px;border-bottom:1px solid var(--line)}
   .logo{font-weight:800;font-size:26px;letter-spacing:-.02em;line-height:1}
@@ -104,7 +114,25 @@
   @media (max-width:820px){
     #app{grid-template-columns:1fr;grid-template-rows:1fr auto}
     main{grid-row:1}
-    aside{grid-row:2;max-height:46dvh;border-right:0;border-top:1px solid var(--line)}
+    aside{grid-row:2;height:44dvh;max-height:44dvh;border-right:0;border-top:1px solid var(--line);overflow:hidden;box-shadow:0 -6px 20px rgba(0,0,0,.06);transition:height .25s ease}
+    aside .brand,aside .foot{display:none}
+    #planSec{flex:none;padding:10px 12px 6px;border-bottom:0}
+    #planSec h3{display:none}
+    .mtabs{display:flex;flex:none;gap:4px;padding:4px 12px 8px;border-bottom:1px solid var(--line)}
+    .mtabs button{all:unset;flex:1;text-align:center;padding:9px 4px;border-radius:8px;font-size:12.5px;font-weight:500;color:var(--muted);background:#f3f0ea;cursor:pointer}
+    .mtabs button.on{background:#1d1c1a;color:#fff}
+    .mtabs .fold{flex:0 0 38px;font-size:16px;line-height:1;color:var(--ink)}
+    .mpane{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+    aside[data-tab=rooms] #viewSec, aside[data-tab=rooms] #dispSec, aside[data-tab=rooms] #btnSec{display:none}
+    aside[data-tab=view] #roomSec, aside[data-tab=view] #btnSec{display:none}
+    aside[data-tab=more] #roomSec, aside[data-tab=more] #viewSec, aside[data-tab=more] #dispSec{display:none}
+    aside.folded{height:auto}
+    aside.folded .mpane{display:none}
+    aside.folded .fold{transform:rotate(180deg)}
+    #roomSec h3{display:none}
+    .seg button{padding:11px 6px}
+    .row{padding:11px 0}
+    .btn{padding:13px}
     .brand{padding:14px 18px}
     section{padding:12px 18px}
     .hud{left:16px;top:14px;right:16px}
@@ -116,9 +144,14 @@
     .plan{padding:8px 2px}
     .plan b{font-size:11.5px}
     .plans .plan b{font-size:11px;letter-spacing:-.2px}
-    #rooms{max-height:150px}
+    #rooms{max-height:none}
     .lbl span{max-width:84px;font-size:9.5px}
     .hint{display:none}
+    #stack{display:none}
+    #zoom{right:10px;top:76px;transform:none}
+    #zoom button{width:36px;height:36px;line-height:36px}
+    #stack button{width:34px;padding:3px 0;font-size:9.5px}
+    #stack button.on{width:40px;margin-left:-3px}
   }
 </style>
 </head>
@@ -130,8 +163,10 @@
       <div class="tag">Клиника · Сретенка<br>планировки · 3D</div>
     </div>
     <section id="planSec"><h3>Этаж</h3><div class="plans" id="plans"></div></section>
+    <div class="mtabs" id="mtabs"><button data-tab="rooms" class="on">Помещения</button><button data-tab="view">Вид</button><button data-tab="more">Ещё</button><button class="fold" title="Свернуть панель">⌄</button></div>
+    <div class="mpane">
     <section id="roomSec"><h3 id="roomsH">Помещения</h3><div id="rooms"></div></section>
-    <section>
+    <section id="viewSec">
       <h3>Ракурс</h3>
       <div class="seg" id="views">
         <button data-v="iso" class="on">Общий вид</button>
@@ -140,28 +175,32 @@
         <button data-v="eye">На уровне глаз</button>
       </div>
     </section>
-    <section>
+    <section id="dispSec">
       <h3>Отображение</h3>
       <div class="row on" data-t="furniture">Мебель <i class="sw"></i></div>
       <div class="row on" data-t="labels">Подписи помещений <i class="sw"></i></div>
+      <div class="row on" data-t="others">Контуры других этажей <i class="sw"></i></div>
       <div class="row on" data-t="cut">Срез стен на 1,2 м <i class="sw"></i></div>
       <div class="row" data-t="scheme">План на полу <i class="sw"></i></div>
       <div class="row on" data-t="people">Люди <i class="sw"></i></div>
       <div class="row" data-t="spin">Автовращение <i class="sw"></i></div>
     </section>
-    <section>
+    <section id="btnSec">
       <div class="btns">
         <button class="btn" id="share">Скопировать ссылку на планировку</button>
         <button class="btn" id="dl">Скачать 3D-модель (.glb)</button>
       </div>
     </section>
     <div class="foot">Вращение — левая кнопка мыши или один палец, перемещение — правая кнопка или два пальца, масштаб — колесо или щипок. Модель ориентировочная, точные размеры — в чертежах.</div>
+    </div>
   </aside>
   <main>
     <canvas id="c"></canvas>
     <div class="hud"><div class="t" id="hudT"></div><div class="s" id="hudS"></div></div>
     <div class="hint">Наведите на предмет, чтобы увидеть название</div>
     <div id="labels"></div>
+    <div id="stack"></div>
+    <div id="zoom"><button data-z="in" title="Приблизить">+</button><button data-z="out" title="Отдалить">−</button></div>
     <div id="gal"></div>
     <div class="quick"><button data-q="labels">Подписи</button><button data-q="scheme">План на полу</button><button data-q="people">Люди</button></div>
     <div class="tip" id="tip"></div>
@@ -307,7 +346,7 @@ const DARK = {
 let M = BASE;
 
 let peopleGroup, root, wallsGroup, furnGroup, floorMesh, floorMatPlain, floorMatScheme, bounds;
-const state = { labels: true, people: true, furniture: true, cut: true, scheme: false, spin: false, view: 'iso' };
+const state = { others: true, labels: true, people: true, furniture: true, cut: true, scheme: false, spin: false, view: 'iso' };
 
 const mm = v => v / 1000;
 function shapeFrom(pts) { // plan mm (x, y↓) → shape (x, -y) so that after rotateX(-90°) y↓ becomes +z
@@ -1053,7 +1092,46 @@ function computeBounds(plan) {
 }
 
 const lampLights = [];
+// ---------- контуры других этажей и переход между этажами ----------
+const FLOOR_ORDER = ['f0', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6'], FLOOR_H = 3.3;
+const floorIdx = p => FLOOR_ORDER.indexOf(p.id);
+function floorOffset(p) {   // совмещение листов: по малой лифтовой шахте, подвал — по правому нижнему углу 1 этажа
+  const ref = PLANS.find(x => x.id === 'f1'), lift = q => (q.lifts || []).slice().sort((a, b) => a[1] - b[1])[0];
+  const bb = q => { const xs = q.floor.map(v => v[0] / 1000), ys = q.floor.map(v => v[1] / 1000); return [Math.max(...xs), Math.max(...ys)]; };
+  const a = lift(p), r = lift(ref);
+  if (a && r) return [r[0] - a[0], r[1] - a[1]];
+  const b0 = bb(p), b1 = bb(ref); return [b1[0] - b0[0], b1[1] - b0[1]];
+}
+const ghostMat = { shell: new THREE.LineBasicMaterial({ color: 0x8f7d66, transparent: true, opacity: 0.42, depthWrite: false }), plan: new THREE.LineBasicMaterial({ color: 0xa8957b, transparent: true, opacity: 0.2, depthWrite: false }),
+  shellUp: new THREE.LineBasicMaterial({ color: 0x8f7d66, transparent: true, opacity: 0.16, depthWrite: false }), planUp: new THREE.LineBasicMaterial({ color: 0xa8957b, transparent: true, opacity: 0.09, depthWrite: false }) };
+function ghostGeo(p) {
+  if (p._ghost) return p._ghost;
+  const shell = new THREE.ExtrudeGeometry(shapeFrom(p.floor), { depth: FLOOR_H - 0.02, bevelEnabled: false }); shell.rotateX(-Math.PI / 2);
+  const se = new THREE.EdgesGeometry(shell, 40); shell.dispose();
+  const keep = [];
+  for (const w of p.walls) { const s = shapeFrom(w.o); for (const ho of w.h) s.holes.push(shapeFrom(ho));
+    const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); const e = new THREE.EdgesGeometry(g), a = e.attributes.position.array; for (let i = 0; i < a.length; i++) keep.push(a[i]); g.dispose(); e.dispose(); }
+  const pe = new THREE.BufferGeometry(); pe.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3));
+  return (p._ghost = { se, pe });
+}
+function buildOthers(plan) {
+  const g = new THREE.Group(), i0 = floorIdx(plan); if (i0 < 0) return g;
+  const o0 = floorOffset(plan);
+  for (const p of PLANS) { const i = floorIdx(p); if (i < 0 || p === plan) continue;
+    const { se, pe } = ghostGeo(p), up = i > i0, o = floorOffset(p), gg = new THREE.Group();
+    gg.add(new THREE.LineSegments(se, up ? ghostMat.shellUp : ghostMat.shell)); if (!up) gg.add(new THREE.LineSegments(pe, ghostMat.plan));
+    gg.position.set(o[0] - o0[0], (i - i0) * FLOOR_H - 0.3 * 0, o[1] - o0[1]); g.add(gg); }
+  return g;
+}
+let othersGroup = null, floorAnim = null;
+function buildStack() {
+  const el = document.getElementById('stack'); if (!el) return;
+  const names = { f0: 'П', f1: '1', f2: '2', f3: '3', f4: '4', f5: '5', f6: '6' };
+  el.innerHTML = FLOOR_ORDER.map(id => PLANS.find(p => p.id === id) ? `<button data-id="${id}" title="${PLANS.find(p => p.id === id).title}">${names[id]}</button>` : '').join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => document.querySelector(`.plan[data-id="${b.dataset.id}"]`)?.click());
+}
 function load(plan) {
+  const prevIdx = current ? floorIdx(current) : -1;
   if (plan.style && !plan._wallMap) {
     const img = new Image();
     img.onload = () => {
@@ -1083,6 +1161,10 @@ function load(plan) {
   syncQuick();
   bounds = computeBounds(plan);
   root.position.set(-bounds.cx, 0, -bounds.cz); // центр квартиры в начале координат
+  othersGroup = buildOthers(plan); othersGroup.visible = state.others; root.add(othersGroup);
+  document.querySelectorAll('#stack button').forEach(b => b.classList.toggle('on', b.dataset.id === plan.id));
+  const ni = floorIdx(plan);
+  if (prevIdx >= 0 && ni >= 0 && prevIdx !== ni) { const dy = Math.sign(ni - prevIdx) * FLOOR_H * 0.9; root.position.y = dy; floorAnim = { t0: performance.now(), from: dy }; }
   scene.add(root);
   if (plan.style) for (const f of plan.furniture) if (f.t === 'chand') {
     const l = new THREE.PointLight(0xffc98a, 2.2, 5.5, 1.6); l.position.set(f.p[0] - bounds.cx, 2.05, f.p[1] - bounds.cz); scene.add(l); lampLights.push(l);
@@ -1129,6 +1211,16 @@ for (const p of visible) {
 if (visible.length < 2) document.getElementById('planSec').style.display = 'none';
 
 document.querySelectorAll('#views button').forEach(b => b.onclick = () => setView(b.dataset.v));
+{ // вкладки нижней панели на телефоне
+  const aside = document.querySelector('aside'); aside.dataset.tab = 'rooms';
+  document.querySelectorAll('#mtabs button[data-tab]').forEach(b => b.onclick = () => {
+    if (aside.dataset.tab === b.dataset.tab && !aside.classList.contains('folded')) { aside.classList.add('folded'); return; }
+    aside.classList.remove('folded'); aside.dataset.tab = b.dataset.tab;
+    document.querySelectorAll('#mtabs button[data-tab]').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelector('.mpane').scrollTop = 0; });
+  document.querySelector('#mtabs .fold').onclick = () => aside.classList.toggle('folded');
+  new ResizeObserver(() => resize()).observe(aside);
+}
 document.querySelectorAll('.quick button').forEach(b => b.onclick = () => document.querySelector('.row[data-t="' + b.dataset.q + '"]').click());
 document.querySelectorAll('.row').forEach(r => {
   r.onclick = () => {
@@ -1140,6 +1232,7 @@ document.querySelectorAll('.row').forEach(r => {
     if (k === 'cut') { root.remove(wallsGroup); wallsGroup = buildWalls(current, state.cut ? CUT_H : WALL_H); root.add(wallsGroup); }
     if (k === 'scheme') floorMesh.material = state.scheme ? floorMatScheme : floorMatPlain;
     if (k === 'spin') controls.autoRotate = state.spin;
+    if (k === 'others' && othersGroup) othersGroup.visible = state.others;
   };
 });
 
@@ -1181,6 +1274,17 @@ function resize() {
   renderer.setSize(r.width, r.height, false);
   camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
 }
+buildStack();
+// масштаб: кнопки +/− двигают камеру к цели; масштабирование самой страницы отключено
+document.querySelectorAll('#zoom button').forEach(b => b.onclick = () => {
+  const k = b.dataset.z === 'in' ? 0.72 : 1.38, t = controls.target.clone(), off = camera.position.clone().sub(t);
+  const d = Math.min(controls.maxDistance || 1e9, Math.max(controls.minDistance || 0.5, off.length() * k));
+  anim = { from: { p: camera.position.clone(), t: t.clone() }, to: { p: t.clone().add(off.setLength(d)), t }, t0: performance.now(), dur: 350 };
+});
+addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !e.target.closest('canvas')) e.preventDefault(); }, { passive: false });
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && ['+', '=', '-', '0'].includes(e.key)) { e.preventDefault(); document.querySelector(`#zoom button[data-z="${e.key === '-' ? 'out' : 'in'}"]`)?.click(); } });
 new ResizeObserver(resize).observe(canvas.parentElement);
 resize();
 load(current);
@@ -1193,6 +1297,7 @@ renderer.setAnimationLoop(now => {
     controls.target.lerpVectors(anim.from.t, anim.to.t, e);
     if (k === 1) anim = null;
   }
+  if (floorAnim && root) { const k = Math.min(1, (now - floorAnim.t0) / 700), e = 1 - Math.pow(1 - k, 3); root.position.y = floorAnim.from * (1 - e); if (k === 1) floorAnim = null; }
   controls.update();
   renderer.render(scene, camera);
   placeLabels();
@@ -1232,7 +1337,7 @@ renderer.setAnimationLoop(now => {
     for (const win of p.windows) { const [ax, ay] = win.a.map(mm), [bx, by] = win.b.map(mm), L = Math.hypot(bx - ax, by - ay);
       const wg = box(L, H - 1.0, 0.03, gm, 0, 0.85 + (H - 1.0) / 2, 0); wg.position.x = (ax + bx) / 2; wg.position.z = (ay + by) / 2; wg.position.y = 0.85 + (H - 1.0) / 2; wg.rotation.y = -Math.atan2(by - ay, bx - ax); g.add(wg); }
     g.position.set(off[0], i * FH, off[1]); ghost.position.copy(g.position);
-    floors.push({ g, ghost, lm, lmPlan, mats: [wm, sm, tm, gm], y: i * FH, t0: 900 + i * 380 }); sc.add(g, ghost);
+    floors.push({ g, ghost, lm, lmPlan, mats: [wm, sm, tm, gm], y: i * FH, t0: 150 + i * 230 }); sc.add(g);
   });
   // центр здания
   const box3 = new THREE.Box3(); floors.forEach(f => { f.g.position.y = f.y; box3.expandByObject(f.g); });
@@ -1244,19 +1349,19 @@ renderer.setAnimationLoop(now => {
   const easeOut = t => 1 - Math.pow(1 - t, 3);
   r2.setAnimationLoop(now => {
     const t = window.__introT ?? (now - T0);
-    for (const f of floors) { const k = Math.max(0, Math.min(1, (t - f.t0) / 1600)), e = 1 - Math.pow(1 - k, 4);
-      f.g.position.y = f.y + (1 - e) * 2.5; f.g.visible = k > 0;
+    for (const f of floors) { const k = Math.max(0, Math.min(1, (t - f.t0) / 750)), e = 1 - Math.pow(1 - k, 3);
+      f.g.position.y = f.y + (1 - e) * 9; f.g.visible = k > 0;
       const fade = k * k * (3 - 2 * k); f.mats.forEach(m => m.opacity = (m === f.mats[3] ? 0.35 : 1) * fade);
       const gi = Math.min(1, t / 700) * (1 - fade); f.lm.opacity = gi * 0.7; f.lmPlan.opacity = gi * 0.32;
-      if (k >= 1 && f.mats[0].transparent && t > f.t0 + 1650) f.mats.slice(0, 3).forEach(m => { m.transparent = false; m.needsUpdate = true; }); }
+      if (k >= 1 && f.mats[0].transparent && t > f.t0 + 800) f.mats.slice(0, 3).forEach(m => { m.transparent = false; m.needsUpdate = true; }); }
     const a = 0.75 + t * 0.00011, el2 = R * 0.42 - Math.min(1, t / 5000) * R * 0.08;
     cam.position.set(C.x + Math.cos(a) * R, C.y + el2, C.z + Math.sin(a) * R); cam.lookAt(C.x, C.y - S.y * (innerWidth < 700 ? 0.5 : 0.36), C.z);
-    if (t > 3600 && !el.classList.contains('on')) el.classList.add('on');
+    if (t > 1700 && !el.classList.contains('on')) el.classList.add('on');
     r2.render(sc, cam);
   });
   const close = () => { if (done) return; done = true; el.style.opacity = 0; setTimeout(() => { r2.setAnimationLoop(null); r2.dispose(); el.remove(); }, 950); };
   el.addEventListener('click', close);
-  setTimeout(() => { if (window.__introT === undefined) close(); }, 11000);
+  setTimeout(() => { if (window.__introT === undefined) close(); }, 6000);
 })();
 window.__ready = true; window.__viewer = { camera, controls, THREE, setOrtho(){ camera.fov=7; camera.updateProjectionMatrix(); camera.position.set(0,bounds.size*11,0.001); controls.target.set(0,0,0); controls.update(); } };
 </script>

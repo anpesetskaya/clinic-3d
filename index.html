@@ -18,6 +18,18 @@
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
   *{box-sizing:border-box}
+  #intro{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at 50% 40%,#fbf8f3 0%,#efe8dd 60%,#e6ddcf 100%);transition:opacity .9s ease;cursor:pointer}
+  #intro canvas{position:absolute;inset:0;width:100%;height:100%}
+  #intro .t{position:absolute;left:0;right:0;bottom:0;padding:90px 0 8vh;background:linear-gradient(to bottom,rgba(244,238,229,0),rgba(244,238,229,.92) 38%,rgba(240,233,223,.98));text-align:center;pointer-events:none;color:#2a2520}
+  #intro .k{font:500 11px var(--mono);letter-spacing:.42em;text-transform:uppercase;color:#9a8c7a;opacity:0;transform:translateY(8px);transition:all 1s ease}
+  #intro h1{margin:14px 0 10px;font:300 clamp(34px,6.2vw,78px)/1 "Cormorant Garamond","Playfair Display",Georgia,serif;letter-spacing:.16em;text-transform:uppercase;opacity:0;transform:translateY(14px);transition:all 1.2s ease .15s}
+  #intro .s{font-size:14px;letter-spacing:.08em;color:#6f655a;opacity:0;transition:opacity 1s ease .5s}
+  #intro .go{display:inline-block;margin-top:26px;padding:13px 30px;border:1px solid #2a2520;border-radius:30px;font:500 12px var(--mono);letter-spacing:.24em;text-transform:uppercase;opacity:0;transition:opacity 1s ease .9s,background .2s,color .2s;pointer-events:auto;cursor:pointer;background:transparent;color:#2a2520}
+  #intro .go:hover{background:#2a2520;color:#fff}
+  #intro.on .k,#intro.on h1{opacity:1;transform:none} #intro.on .s,#intro.on .go{opacity:1}
+  #intro .skip{position:absolute;right:22px;top:18px;font:500 10px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:#9a8c7a}
+  #intro .line{width:0;height:1px;background:#b9a88f;margin:0 auto;transition:width 1.4s ease .3s}
+  #intro.on .line{width:120px}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
   #app{display:grid;grid-template-columns:300px 1fr;height:100dvh}
   aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;display:flex;flex-direction:column}
@@ -157,6 +169,7 @@
   </main>
 </div>
 <div class="toast" id="toast"></div>
+<div id="intro"><canvas></canvas><div class="skip">нажмите, чтобы пропустить</div><div class="t"><div class="k">Медицинский центр · Сретенка</div><h1>Арете Клиник</h1><div class="line"></div><p class="s">3D-планировки · 7 этажей · подвал, стационар, операционный блок, кабинеты</p><button class="go">Смотреть этажи</button></div></div>
 <div id="lb"><img><div class="c"></div><button class="x">×</button><button class="p">‹</button><button class="n">›</button></div>
 <script>document.write('<script src="data/plans.js?v=' + Date.now().toString(36).slice(0, -4) + '"><\/script>')</script>
 <script type="module">
@@ -228,6 +241,7 @@ const BASE = {
   door: new THREE.MeshStandardMaterial({ color: 0x6f513d, roughness: 0.5 }),
   stone: new THREE.MeshStandardMaterial({ color: 0xe4ddd1, roughness: 0.55 }),
   leather: new THREE.MeshStandardMaterial({ color: 0xd9c6ad, roughness: 0.55 }),
+  seam: new THREE.MeshStandardMaterial({ color: 0x2a1d14, roughness: 0.8 }),
   screen: new THREE.MeshStandardMaterial({ color: 0x23272b, roughness: 0.15, emissive: 0x1d2a33, emissiveIntensity: 0.4 }),
   nosing: new THREE.MeshStandardMaterial({ color: 0x9a8f80, roughness: 0.6 }),
   liftsteel: new THREE.MeshStandardMaterial({ color: 0xc3c4c2, roughness: 0.28, metalness: 0.7 }),
@@ -312,6 +326,19 @@ function cyl(r, h, mat, x, y, z, seg = 32) {
   m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m;
 }
 
+// фасады шкафов: разбивка на дверцы (шаг ~0,5 м) и латунные ручки на стороне, обращённой в комнату
+function fronts(g, f, cx, cz, w, d) {
+  const along = f.front === 'y0' || f.front === 'y1', L = along ? w : d, n = Math.max(1, Math.round(L / 0.5)), dw = L / n;
+  const sgn = (f.front === 'x1' || f.front === 'y1') ? 1 : -1, depth = along ? d : w, y0 = f.e || 0, H = f.h, kitchen = f.c === 'kitchen' && H < 1.2;
+  const fg = new THREE.Group(); fg.position.set(cx, 0, cz); fg.rotation.y = along ? (sgn > 0 ? 0 : Math.PI) : (sgn > 0 ? Math.PI / 2 : -Math.PI / 2); g.add(fg);
+  const z = depth / 2 + 0.003, top = kitchen ? H - 0.04 : H;
+  for (let i = 1; i < n; i++) fg.add(box(0.006, top - 0.04, 0.004, M.seam, -L / 2 + dw * i, y0 + top / 2, z));
+  for (let i = 0; i < n; i++) {
+    const xL = -L / 2 + dw * i, xR = xL + dw, hx = (n > 1 && i % 2 === 0) ? xR - 0.06 : xL + 0.06;
+    if (top > 1.3) fg.add(box(0.016, 0.42, 0.02, M.brass, n === 1 ? xL + dw - 0.07 : hx, y0 + 1.05, z + 0.012), box(0.012, 0.012, 0.02, M.brass, n === 1 ? xL + dw - 0.07 : hx, y0 + 0.86, z + 0.004), box(0.012, 0.012, 0.02, M.brass, n === 1 ? xL + dw - 0.07 : hx, y0 + 1.24, z + 0.004));
+    else fg.add(box(Math.min(0.22, dw * 0.45), 0.014, 0.02, M.brass, (xL + xR) / 2, y0 + top - 0.07, z + 0.012));
+  }
+}
 function bedPanel(f, h) { // стеновая панель под орех за изголовьем и медицинская консоль (высота — по срезу стен)
   const { cx, cz, w, d } = rectInfo(f.r), g = new THREE.Group(), horiz = f.head === 'left' || f.head === 'right';
   const L = horiz ? w : d, W = horiz ? d : w, H = h - 0.004;
@@ -376,12 +403,13 @@ function buildDoor(d, h) { // распашная дверь: полотно в �
     [-1, 1].forEach(s => { leaf.add(box(0.13, 0.018, 0.018, M.steel, W - 0.12, 1.0, s * 0.045)); leaf.add(box(0.04, 0.04, 0.012, M.steel, W - 0.07, 1.0, s * 0.026)); });
   }
   leaf.position.set(hx, 0, hz); leaf.rotation.y = -ang; g.add(leaf);
-  // коробка: стойки у обоих откосов и перемычка
-  const t = Math.max(d.t || 0.12, 0.08) + 0.02, mx = (hx + cx) / 2 + nx * (d.off || 0), mz = (hz + cz) / 2 + nz * (d.off || 0), a2 = Math.atan2(uz, ux);
+  // коробка и перемычка — на всю ширину проёма от стены до стены и на всю толщину стены
+  const [ax, az] = d.a || [hx - ux * 0.05, hz - uz * 0.05], [bx, bz] = d.b || [cx + ux * 0.05, cz + uz * 0.05];
+  const OW = Math.hypot(bx - ax, bz - az), t = Math.max(d.t || 0.12, 0.08), mx = (ax + bx) / 2 + nx * (d.off || 0), mz = (az + bz) / 2 + nz * (d.off || 0), a2 = Math.atan2(uz, ux);
   const fr = new THREE.Group(); fr.position.set(mx, 0, mz); fr.rotation.y = -a2; g.add(fr);
   const fh = Math.min(DH, h - 0.004);
-  [-1, 1].forEach(s => fr.add(box(0.05, fh, t, M.doorframe, s * (W / 2 + 0.005), fh / 2, 0)));
-  if (h > DH) fr.add(box(W + 0.06, 0.05, t, M.doorframe, 0, DH - 0.025, 0), box(W + 0.02, h - DH - 0.004, Math.max(t - 0.02, 0.08), M.wall, 0, DH + (h - DH - 0.004) / 2, 0));
+  [-1, 1].forEach(s => fr.add(box(0.045, fh, t + 0.012, M.doorframe, s * (OW / 2 - 0.022), fh / 2, 0)));
+  if (h > DH) fr.add(box(OW, 0.05, t + 0.012, M.doorframe, 0, DH - 0.025, 0), box(OW + 0.04, h - DH - 0.004, t, M.wall, 0, DH + (h - DH - 0.004) / 2, 0));
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.name = 'Дверь'; } });
   return g;
 }
@@ -519,6 +547,7 @@ const B = {
       g.add(box(w, f.h - 0.04, d - 0.02, mat, cx, (f.h - 0.04) / 2, cz));
       g.add(box(w, 0.04, d, M.top, cx, f.h - 0.02, cz));
     } else g.add(box(w, f.h, d, mat, cx, f.e + f.h / 2, cz));
+    if (f.front && (f.c === 'cab' || f.c === 'kitchen' || f.c === 'locker') && f.h >= 0.4) fronts(g, f, cx, cz, w, d);
     return g;
   },
   bed(f) {
@@ -1168,6 +1197,59 @@ renderer.setAnimationLoop(now => {
   renderer.render(scene, camera);
   placeLabels();
 });
+// ---------- заставка: этажи опускаются друг на друга и складываются в здание ----------
+(function intro() {
+  const el = document.getElementById('intro');
+  if (navigator.webdriver || qs.has('nointro')) { el.remove(); return; }
+  const cv = el.querySelector('canvas'), r2 = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+  r2.setPixelRatio(Math.min(devicePixelRatio, 2)); r2.toneMapping = THREE.ACESFilmicToneMapping; r2.toneMappingExposure = 1.05; r2.shadowMap.enabled = true; r2.shadowMap.type = THREE.PCFSoftShadowMap;
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.5, 400);
+  sc.add(new THREE.HemisphereLight(0xfff8ee, 0xcfc2ae, 1.5));
+  const sunI = new THREE.DirectionalLight(0xfff1dc, 2.2); sunI.castShadow = true; sunI.shadow.mapSize.set(2048, 2048); Object.assign(sunI.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, far: 160 }); sc.add(sunI, sunI.target);
+  const order = ['f0', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6'].map(id => PLANS.find(p => p.id === id)).filter(Boolean);
+  // совмещаем этажи по малой лифтовой шахте (подвал — по правому нижнему углу 1 этажа)
+  const bb = p => { const xs = p.floor.map(q => q[0] / 1000), ys = p.floor.map(q => q[1] / 1000); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+  const anchor = p => { const L = (p.lifts || []).slice().sort((a, b) => a[1] - b[1])[0]; return L ? [L[0], L[1]] : null; };
+  const ref = anchor(order[1]) || [0, 0], FH = 3.3, floors = [];
+  order.forEach((p, i) => {
+    let off = [0, 0]; const a = anchor(p);
+    if (a) off = [ref[0] - a[0], ref[1] - a[1]];
+    else { const b0 = bb(p), b1 = bb(order[1]); off = [b1[2] - b0[2], b1[3] - b0[3]]; }
+    const g = new THREE.Group(), wm = BASE.wall.clone(), sm = new THREE.MeshStandardMaterial({ color: 0xd9cfc0, roughness: 0.8 }), tm = new THREE.MeshStandardMaterial({ color: 0x3b3a37, roughness: 1 }), gm = BASE.glass.clone();
+    [wm, sm, tm, gm].forEach(m => { m.transparent = true; m.opacity = 0; });
+    const slab = new THREE.ExtrudeGeometry(shapeFrom(p.floor), { depth: 0.3, bevelEnabled: false }); slab.rotateX(-Math.PI / 2);
+    const sMesh = new THREE.Mesh(slab, sm); sMesh.position.y = -0.3; sMesh.receiveShadow = sMesh.castShadow = true; g.add(sMesh);
+    const H = FH - 0.3;
+    for (const w of p.walls) { const s = shapeFrom(w.o); for (const ho of w.h) s.holes.push(shapeFrom(ho));
+      const geo = new THREE.ExtrudeGeometry(s, { depth: H, bevelEnabled: false }); geo.rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(geo, [tm, wm]); m.castShadow = m.receiveShadow = true; g.add(m); }
+    for (const win of p.windows) { const [ax, ay] = win.a.map(mm), [bx, by] = win.b.map(mm), L = Math.hypot(bx - ax, by - ay);
+      const wg = box(L, H - 1.0, 0.03, gm, 0, 0.85 + (H - 1.0) / 2, 0); wg.position.x = (ax + bx) / 2; wg.position.z = (ay + by) / 2; wg.position.y = 0.85 + (H - 1.0) / 2; wg.rotation.y = -Math.atan2(by - ay, bx - ax); g.add(wg); }
+    g.position.set(off[0], i * FH, off[1]);
+    floors.push({ g, mats: [wm, sm, tm, gm], y: i * FH, t0: 250 + i * 420 }); sc.add(g);
+  });
+  // центр здания
+  const box3 = new THREE.Box3(); floors.forEach(f => { f.g.position.y = f.y; box3.expandByObject(f.g); });
+  const C = box3.getCenter(new THREE.Vector3()), S = box3.getSize(new THREE.Vector3()), R = Math.max(S.y * 1.55, Math.max(S.x, S.z) * 1.45) / (2 * Math.tan(16 * Math.PI / 180)) * (innerWidth < 700 ? 1.7 : 1.22);
+  sunI.position.set(C.x + 30, 60, C.z + 25); sunI.target.position.copy(C);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(R * 1.4, 64), new THREE.ShadowMaterial({ opacity: 0.12 })); ground.rotation.x = -Math.PI / 2; ground.position.set(C.x, -0.31, C.z); ground.receiveShadow = true; sc.add(ground);
+  const size = () => { const w = innerWidth, hh = innerHeight; r2.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix(); }; size(); addEventListener('resize', size);
+  const T0 = performance.now(); let done = false;
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
+  r2.setAnimationLoop(now => {
+    const t = now - T0;
+    for (const f of floors) { const k = Math.max(0, Math.min(1, (t - f.t0) / 1100)), e = easeOut(k);
+      f.g.position.y = f.y + (1 - e) * 14; f.mats.forEach(m => m.opacity = (m === f.mats[3] ? 0.35 : 1) * Math.min(1, k * 1.6));
+      if (k >= 1 && f.mats[0].transparent) f.mats.slice(0, 3).forEach(m => { m.transparent = false; m.needsUpdate = true; }); }
+    const a = 0.75 + t * 0.00011, el2 = R * 0.42 - Math.min(1, t / 5000) * R * 0.08;
+    cam.position.set(C.x + Math.cos(a) * R, C.y + el2, C.z + Math.sin(a) * R); cam.lookAt(C.x, C.y - S.y * (innerWidth < 700 ? 0.5 : 0.36), C.z);
+    if (t > 3200 && !el.classList.contains('on')) el.classList.add('on');
+    r2.render(sc, cam);
+  });
+  const close = () => { if (done) return; done = true; el.style.opacity = 0; setTimeout(() => { r2.setAnimationLoop(null); r2.dispose(); el.remove(); }, 950); };
+  el.addEventListener('click', close);
+  setTimeout(close, 11000);
+})();
 window.__ready = true; window.__viewer = { camera, controls, THREE, setOrtho(){ camera.fov=7; camera.updateProjectionMatrix(); camera.position.set(0,bounds.size*11,0.001); controls.target.set(0,0,0); controls.update(); } };
 </script>
 </body>

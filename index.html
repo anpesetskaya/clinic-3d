@@ -1215,18 +1215,24 @@ renderer.setAnimationLoop(now => {
     let off = [0, 0]; const a = anchor(p);
     if (a) off = [ref[0] - a[0], ref[1] - a[1]];
     else { const b0 = bb(p), b1 = bb(order[1]); off = [b1[2] - b0[2], b1[3] - b0[3]]; }
+    const ghost = new THREE.Group(), lm = new THREE.LineBasicMaterial({ color: 0x8f7d66, transparent: true, opacity: 0, depthWrite: false }), lmPlan = new THREE.LineBasicMaterial({ color: 0xa8957b, transparent: true, opacity: 0, depthWrite: false });
     const g = new THREE.Group(), wm = BASE.wall.clone(), sm = new THREE.MeshStandardMaterial({ color: 0xd9cfc0, roughness: 0.8 }), tm = new THREE.MeshStandardMaterial({ color: 0x3b3a37, roughness: 1 }), gm = BASE.glass.clone();
     [wm, sm, tm, gm].forEach(m => { m.transparent = true; m.opacity = 0; });
     const slab = new THREE.ExtrudeGeometry(shapeFrom(p.floor), { depth: 0.3, bevelEnabled: false }); slab.rotateX(-Math.PI / 2);
     const sMesh = new THREE.Mesh(slab, sm); sMesh.position.y = -0.3; sMesh.receiveShadow = sMesh.castShadow = true; g.add(sMesh);
+    { const shell = new THREE.ExtrudeGeometry(shapeFrom(p.floor), { depth: FH - 0.02, bevelEnabled: false }); shell.rotateX(-Math.PI / 2);   // объём этажа: контур низа, верха и углы
+      const sl = new THREE.LineSegments(new THREE.EdgesGeometry(shell, 40), lm); sl.position.y = -0.3; ghost.add(sl); shell.dispose(); }
     const H = FH - 0.3;
     for (const w of p.walls) { const s = shapeFrom(w.o); for (const ho of w.h) s.holes.push(shapeFrom(ho));
       const geo = new THREE.ExtrudeGeometry(s, { depth: H, bevelEnabled: false }); geo.rotateX(-Math.PI / 2);
-      const m = new THREE.Mesh(geo, [tm, wm]); m.castShadow = m.receiveShadow = true; g.add(m); }
+      const m = new THREE.Mesh(geo, [tm, wm]); m.castShadow = m.receiveShadow = true; g.add(m);
+      { const eg = new THREE.EdgesGeometry(geo, 25), pa = eg.attributes.position.array, keep = [];   // только план стен на уровне пола
+        for (let k = 0; k < pa.length; k += 6) if (Math.abs(pa[k + 1]) < 0.01 && Math.abs(pa[k + 4]) < 0.01) keep.push(...pa.slice(k, k + 6));
+        const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3)); ghost.add(new THREE.LineSegments(pg, lmPlan)); eg.dispose(); } }
     for (const win of p.windows) { const [ax, ay] = win.a.map(mm), [bx, by] = win.b.map(mm), L = Math.hypot(bx - ax, by - ay);
       const wg = box(L, H - 1.0, 0.03, gm, 0, 0.85 + (H - 1.0) / 2, 0); wg.position.x = (ax + bx) / 2; wg.position.z = (ay + by) / 2; wg.position.y = 0.85 + (H - 1.0) / 2; wg.rotation.y = -Math.atan2(by - ay, bx - ax); g.add(wg); }
-    g.position.set(off[0], i * FH, off[1]);
-    floors.push({ g, mats: [wm, sm, tm, gm], y: i * FH, t0: 250 + i * 420 }); sc.add(g);
+    g.position.set(off[0], i * FH, off[1]); ghost.position.copy(g.position);
+    floors.push({ g, ghost, lm, lmPlan, mats: [wm, sm, tm, gm], y: i * FH, t0: 900 + i * 380 }); sc.add(g, ghost);
   });
   // центр здания
   const box3 = new THREE.Box3(); floors.forEach(f => { f.g.position.y = f.y; box3.expandByObject(f.g); });
@@ -1237,18 +1243,20 @@ renderer.setAnimationLoop(now => {
   const T0 = performance.now(); let done = false;
   const easeOut = t => 1 - Math.pow(1 - t, 3);
   r2.setAnimationLoop(now => {
-    const t = now - T0;
-    for (const f of floors) { const k = Math.max(0, Math.min(1, (t - f.t0) / 1100)), e = easeOut(k);
-      f.g.position.y = f.y + (1 - e) * 14; f.mats.forEach(m => m.opacity = (m === f.mats[3] ? 0.35 : 1) * Math.min(1, k * 1.6));
-      if (k >= 1 && f.mats[0].transparent) f.mats.slice(0, 3).forEach(m => { m.transparent = false; m.needsUpdate = true; }); }
+    const t = window.__introT ?? (now - T0);
+    for (const f of floors) { const k = Math.max(0, Math.min(1, (t - f.t0) / 1600)), e = 1 - Math.pow(1 - k, 4);
+      f.g.position.y = f.y + (1 - e) * 2.5; f.g.visible = k > 0;
+      const fade = k * k * (3 - 2 * k); f.mats.forEach(m => m.opacity = (m === f.mats[3] ? 0.35 : 1) * fade);
+      const gi = Math.min(1, t / 700) * (1 - fade); f.lm.opacity = gi * 0.7; f.lmPlan.opacity = gi * 0.32;
+      if (k >= 1 && f.mats[0].transparent && t > f.t0 + 1650) f.mats.slice(0, 3).forEach(m => { m.transparent = false; m.needsUpdate = true; }); }
     const a = 0.75 + t * 0.00011, el2 = R * 0.42 - Math.min(1, t / 5000) * R * 0.08;
     cam.position.set(C.x + Math.cos(a) * R, C.y + el2, C.z + Math.sin(a) * R); cam.lookAt(C.x, C.y - S.y * (innerWidth < 700 ? 0.5 : 0.36), C.z);
-    if (t > 3200 && !el.classList.contains('on')) el.classList.add('on');
+    if (t > 3600 && !el.classList.contains('on')) el.classList.add('on');
     r2.render(sc, cam);
   });
   const close = () => { if (done) return; done = true; el.style.opacity = 0; setTimeout(() => { r2.setAnimationLoop(null); r2.dispose(); el.remove(); }, 950); };
   el.addEventListener('click', close);
-  setTimeout(close, 11000);
+  setTimeout(() => { if (window.__introT === undefined) close(); }, 11000);
 })();
 window.__ready = true; window.__viewer = { camera, controls, THREE, setOrtho(){ camera.fov=7; camera.updateProjectionMatrix(); camera.position.set(0,bounds.size*11,0.001); controls.target.set(0,0,0); controls.update(); } };
 </script>

@@ -158,7 +158,7 @@
 </div>
 <div class="toast" id="toast"></div>
 <div id="lb"><img><div class="c"></div><button class="x">×</button><button class="p">‹</button><button class="n">›</button></div>
-<script src="data/plans.js"></script>
+<script>document.write('<script src="data/plans.js?v=' + Date.now().toString(36).slice(0, -4) + '"><\/script>')</script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
@@ -205,6 +205,7 @@ sun.shadow.normalBias = 0.02;
 scene.add(sun, sun.target);
 
 const WALL_H = 2.7, CUT_H = 1.2;
+const BASE_ = null;
 const BASE = {
   wall: new THREE.MeshStandardMaterial({ color: 0xece3d6, roughness: 0.95 }),
   wallTop: new THREE.MeshStandardMaterial({ color: 0x3b3a37, roughness: 1 }),
@@ -239,6 +240,41 @@ const BASE = {
   lampglow: new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: 0xfff0c0, emissiveIntensity: 0.9, roughness: 0.4 }),
 };
 const std = (color, roughness = 0.6, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
+// ---------- фактуры, сгенерированные в браузере: орех, штукатурка, ткань, камень ----------
+const TEX = (() => {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const mk = (w, h, draw, rep = [1, 1]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.anisotropy = 8; return t; };
+  const noise = (x, w, h, a, s = 1) => { const d = x.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i += 4) { const n = (rnd() - 0.5) * a; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; } x.putImageData(d, 0, 0); };
+  const wood = (base, dark, light) => mk(512, 1024, (x, w, h) => {   // волокна ореха вдоль высоты
+    x.fillStyle = base; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 150; i++) { const x0 = rnd() * w, amp = 2 + rnd() * 10, fr = 0.002 + rnd() * 0.006, ph = rnd() * 6;
+      x.strokeStyle = rnd() < 0.6 ? dark : light; x.globalAlpha = 0.08 + rnd() * 0.22; x.lineWidth = 0.6 + rnd() * 2.6; x.beginPath();
+      for (let y = 0; y <= h; y += 8) { const xx = x0 + Math.sin(y * fr + ph) * amp + Math.sin(y * fr * 3.1 + ph) * amp * 0.3; y ? x.lineTo(xx, y) : x.moveTo(xx, y); } x.stroke(); }
+    x.globalAlpha = 1; noise(x, w, h, 10);
+  });
+  return {
+    walnut: wood('#6f5240', '#3f2b1f', '#8d6c55'),
+    walnutLight: wood('#80604a', '#4a3324', '#a07e64'),
+    plaster: mk(256, 256, (x, w, h) => { x.fillStyle = '#ece3d6'; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 260; i++) { x.globalAlpha = 0.04 + rnd() * 0.05; x.fillStyle = rnd() < 0.5 ? '#d8cbb8' : '#fbf6ee'; const r = 6 + rnd() * 30; x.beginPath(); x.arc(rnd() * w, rnd() * h, r, 0, 7); x.fill(); }
+      x.globalAlpha = 1; noise(x, w, h, 7); }, [1, 1]),
+    fabric: mk(128, 128, (x, w, h) => { x.fillStyle = '#d0bfa9'; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 900; i++) { x.globalAlpha = 0.25; x.fillStyle = rnd() < 0.5 ? '#b9a78f' : '#e6d8c4'; x.beginPath(); x.arc(rnd() * w, rnd() * h, 0.8 + rnd() * 1.6, 0, 7); x.fill(); } x.globalAlpha = 1; }, [3, 3]),
+    marble: mk(512, 512, (x, w, h) => { x.fillStyle = '#ece6dc'; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 18; i++) { x.strokeStyle = '#b9ad9c'; x.globalAlpha = 0.12 + rnd() * 0.25; x.lineWidth = 0.5 + rnd() * 1.5; x.beginPath(); let px = rnd() * w, py = 0; x.moveTo(px, py);
+        while (py < h) { px += (rnd() - 0.45) * 40; py += 10 + rnd() * 30; x.lineTo(px, py); } x.stroke(); } x.globalAlpha = 1; noise(x, w, h, 6); }),
+    linen: mk(64, 64, (x, w, h) => { x.fillStyle = '#f2ede4'; x.fillRect(0, 0, w, h); x.globalAlpha = 0.18; x.strokeStyle = '#d9d0c2';
+      for (let i = 0; i < w; i += 2) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); } x.globalAlpha = 1; }, [4, 4]),
+  };
+})();
+(() => {
+  const set = (m, map, color = 0xffffff) => { m.map = map; m.color.set(color); m.needsUpdate = true; };
+  set(BASE.cab, TEX.walnut); set(BASE.door, TEX.walnut); set(BASE.doorframe, TEX.walnut, 0xd8d0c8);
+  set(BASE.wood, TEX.walnutLight); set(BASE.wall, TEX.plaster);
+  set(BASE.fabric, TEX.fabric); set(BASE.fabric2, TEX.fabric, 0xf2ece4); set(BASE.leather, TEX.fabric, 0xfff8ee); BASE.leather.roughness = 0.5;
+  set(BASE.top, TEX.marble); set(BASE.stone, TEX.marble, 0xf6f2ec); set(BASE.linen, TEX.linen); set(BASE.blanket, TEX.linen, 0xeee2cf);
+})();
 Object.assign(BASE, {
   black: std(0xc9a56a, 0.35, { metalness: 0.35 }), walnut: std(0x5a3a26, 0.6), woodWarm: std(0x9a6a40, 0.8), velvet: std(0x8e979c, 1),
   vanity: std(0xd9d4cc, 0.5), marble: std(0xe9e4dc, 0.25), rug: std(0xbcb3a5, 1),

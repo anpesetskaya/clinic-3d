@@ -182,6 +182,7 @@
       <div class="row on" data-t="labels">Подписи помещений <i class="sw"></i></div>
       <div class="row on" data-t="others">Контуры других этажей <i class="sw"></i></div>
       <div class="row on" data-t="cut">Срез стен на 1,2 м <i class="sw"></i></div>
+      <div class="row on" data-t="doors">Двери открыты <i class="sw"></i></div>
       <div class="row" data-t="scheme">План на полу <i class="sw"></i></div>
       <div class="row on" data-t="people">Люди <i class="sw"></i></div>
       <div class="row" data-t="spin">Автовращение <i class="sw"></i></div>
@@ -203,7 +204,7 @@
     <div id="stack"></div>
     <div id="zoom"><button data-z="in" title="Приблизить">+</button><button data-z="out" title="Отдалить">−</button></div>
     <div id="gal"></div>
-    <div class="quick"><button data-q="labels">Подписи</button><button data-q="scheme">План на полу</button><button data-q="people">Люди</button></div>
+    <div class="quick"><button data-q="labels">Подписи</button><button data-q="scheme">План на полу</button><button data-q="doors">Двери открыты</button><button data-q="people">Люди</button></div>
     <div class="tip" id="tip"></div>
     <div class="err" id="err"></div>
   </main>
@@ -348,7 +349,7 @@ const DARK = {
 let M = BASE;
 
 let peopleGroup, root, wallsGroup, furnGroup, floorMesh, floorMatPlain, floorMatScheme, bounds;
-const state = { others: true, labels: true, people: true, furniture: true, cut: true, scheme: false, spin: false, view: 'iso' };
+const state = { doors: true, others: true, labels: true, people: true, furniture: true, cut: true, scheme: false, spin: false, view: 'iso' };
 
 const mm = v => v / 1000;
 function shapeFrom(pts) { // plan mm (x, y↓) → shape (x, -y) so that after rotateX(-90°) y↓ becomes +z
@@ -437,7 +438,7 @@ function buildLift(r, hall, h) { // лифт: шахта, кабина из шл
 const SWING_MAT = new THREE.LineBasicMaterial({ color: 0x8c867c, transparent: true, opacity: 0.75 });
 function buildDoor(d, h) { // распашная дверь: полотно в открытом положении, наличник, перемычка над проёмом
   const g = new THREE.Group();
-  const [hx, hz] = d.h, [cx, cz] = d.c, [ox, oz] = d.o;
+  const [hx, hz] = d.h, [cx, cz] = d.c, [ox, oz] = state.doors ? d.o : d.c;   // «Двери закрыты» — створка в проёме, без линии хода
   const W = Math.hypot(cx - hx, cz - hz), ux = (cx - hx) / W, uz = (cz - hz) / W, nx = -uz, nz = ux;
   const LH = Math.min(2.05, h - 0.004), DH = 2.1;
   // полотно: от петли к открытому положению
@@ -1296,7 +1297,7 @@ document.querySelectorAll('.row').forEach(r => {
     if (k === 'people') peopleGroup.visible = state.people;
     if (k === 'labels') labelsEl.style.display = state.labels ? '' : 'none';
     syncQuick();
-    if (k === 'cut') { root.remove(wallsGroup); wallsGroup = buildWalls(current, state.cut ? CUT_H : WALL_H); root.add(wallsGroup);  furnGroup.children.forEach(o => { if (o.userData.onWall) clipWall(o); }); }
+    if (k === 'cut' || k === 'doors') { root.remove(wallsGroup); wallsGroup = buildWalls(current, state.cut ? CUT_H : WALL_H); root.add(wallsGroup);  furnGroup.children.forEach(o => { if (o.userData.onWall) clipWall(o); }); }
     if (k === 'scheme') floorMesh.material = state.scheme ? floorMatScheme : floorMatPlain;
     if (k === 'spin') controls.autoRotate = state.spin;
     if (k === 'others' && othersGroup) othersGroup.visible = state.others;

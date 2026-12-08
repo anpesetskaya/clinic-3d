@@ -399,15 +399,17 @@ function buildFlight(s, h) { // марш: ступени, подступенки
     g.add(box(run + 0.005, th, W - 0.02, M.stone, x, top - th / 2, (y0 + y1) / 2));
     g.add(box(run * 0.18, 0.012, W - 0.1, M.nosing, x + s.d * run * 0.38, top + 0.006, (y0 + y1) / 2));
   }
-  // поручень по внутренней кромке марша, до высоты среза
+  // ограждение по внутренней кромке марша: поручень и стойки на каждой ступени, на всю длину марша;
+  // при срезе стен режется той же плоскостью, что стены и зеркала, — не висит обрубком в воздухе
   if (s.inner) {
     const zr = s.inner > 0 ? y1 - 0.04 : y0 + 0.04, xa = s.d > 0 ? x0 : x1, xb = s.d > 0 ? x1 : x0;
-    const frac = Math.min(1, Math.max(0, (h - 0.95 - s.z0) / (s.z1 - s.z0)));
-    if (frac > 0.05) {
-      const A = new THREE.Vector3(xa, s.z0 + 0.9, zr), B = new THREE.Vector3(xa + (xb - xa) * frac, s.z0 + 0.9 + (s.z1 - s.z0) * frac, zr);
-      const v = B.clone().sub(A), rail = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, v.length(), 10), M.brass);
-      rail.position.copy(A).add(B).multiplyScalar(0.5); rail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize()); g.add(rail);
-      for (let t = 0; t <= 1.001; t += 0.25) { const p = A.clone().lerp(B, t); g.add(box(0.015, 0.9, 0.015, M.brass, p.x, p.y - 0.45, zr)); }
+    const cut = h < WALL_H - 0.01, mat = M.brass.clone(); mat.clippingPlanes = cut ? [CUT_PLANE] : null;
+    const A = new THREE.Vector3(xa, s.z0 + 0.9, zr), B = new THREE.Vector3(xb, s.z1 + 0.9, zr);
+    const v = B.clone().sub(A), rail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, v.length(), 12), mat);
+    rail.position.copy(A).add(B).multiplyScalar(0.5); rail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().normalize()); g.add(rail);
+    for (let i = 0; i < n; i++) {   // стойка на каждой ступени — от проступи до поручня
+      const x = s.d > 0 ? x0 + run * (i + 0.5) : x1 - run * (i + 0.5), top = s.z0 + rise * (i + 1);
+      g.add(box(0.016, 0.9 - rise / 2, 0.016, mat, x, top + (0.9 - rise / 2) / 2, zr));
     }
   }
   g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.name = 'Лестница'; } });

@@ -417,7 +417,7 @@ function buildLift(r, hall, h) { // лифт: шахта, кабина из шл
   const H = Math.min(h - 0.004, 2.3);
   g.add(box(W, 0.02, D, M.liftfloor, cx, 0.01, cz));
   let side = 'x0';
-  if (hall) { const ds = { x0: Math.abs(hall[0] - x0), x1: Math.abs(hall[0] - x1), y0: Math.abs(hall[1] - y0), y1: Math.abs(hall[1] - y1) }; side = Object.keys(ds).sort((a, b) => ds[a] - ds[b])[0]; }
+  if (hall) { const dx = hall[0] - cx, dy = hall[1] - cz; side = Math.abs(dx) / W > Math.abs(dy) / D ? (dx < 0 ? 'x0' : 'x1') : (dy < 0 ? 'y0' : 'y1'); }   // двери — в сторону холла
   const t = 0.03, wall = (a, b, c, d) => g.add(box(a, H, b, M.liftsteel, c, H / 2, d));
   if (side !== 'x0') wall(t, D - 0.1, x0 + 0.06, cz); if (side !== 'x1') wall(t, D - 0.1, x1 - 0.06, cz);
   if (side !== 'y0') wall(W - 0.1, t, cx, y0 + 0.06); if (side !== 'y1') wall(W - 0.1, t, cx, y1 - 0.06);
@@ -468,14 +468,19 @@ function buildWalls(plan, h) {
     const [ax, ay] = win.a.map(mm), [bx, by] = win.b.map(mm);
     const L = Math.hypot(bx - ax, by - ay), ang = Math.atan2(by - ay, bx - ax);
     const wg = new THREE.Group();
-    const T = 0.2, sill = 0.85, head = Math.min(2.55, h);
-    wg.add(box(L, Math.min(sill, h), T, M.wall, 0, Math.min(sill, h) / 2, 0));
+    const T = 0.2, sill = win.full ? 0 : 0.85, head = Math.min(2.55, h);
+    if (sill > 0) wg.add(box(L, Math.min(sill, h), T, M.wall, 0, Math.min(sill, h) / 2, 0));
     if (h > sill) {
       const gh = head - sill;
       const glass = box(L, gh, 0.02, M.glass, 0, sill + gh / 2, 0); glass.castShadow = false; wg.add(glass);
       wg.add(box(L, 0.05, 0.08, M.frame, 0, sill + 0.025, 0), box(L, 0.05, 0.08, M.frame, 0, head - 0.025, 0));
       wg.add(box(0.05, gh, 0.08, M.frame, -L / 2 + 0.025, sill + gh / 2, 0), box(0.05, gh, 0.08, M.frame, L / 2 - 0.025, sill + gh / 2, 0));
       if (h > head) wg.add(box(L, h - head - 0.004, T, M.wall, 0, head + (h - head - 0.004) / 2, 0)); // чуть ниже стены, чтобы не мерцало
+      if (win.full) {   // витраж на балкон: три секции, средняя — стеклянная дверь с ручкой
+        for (const k of [-1, 1]) wg.add(box(0.05, gh, 0.08, M.frame, k * L / 6, gh / 2, 0));
+        wg.add(box(L / 3 - 0.05, 0.05, 0.06, M.frame, 0, 2.1, 0));
+        for (const s of [-1, 1]) wg.add(box(0.025, 0.25, 0.025, M.steel, L / 6 - 0.12, 1.05, s * 0.05));
+      }
     }
     wg.position.set((ax + bx) / 2, 0, (ay + by) / 2);
     wg.rotation.y = -ang;

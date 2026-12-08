@@ -431,6 +431,7 @@ function buildLift(r, hall, h) { // лифт: шахта, кабина из шл
   g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.name = 'Лифт'; } });
   return g;
 }
+const SWING_MAT = new THREE.LineBasicMaterial({ color: 0x8c867c, transparent: true, opacity: 0.75 });
 function buildDoor(d, h) { // распашная дверь: полотно в открытом положении, наличник, перемычка над проёмом
   const g = new THREE.Group();
   const [hx, hz] = d.h, [cx, cz] = d.c, [ox, oz] = d.o;
@@ -443,9 +444,16 @@ function buildDoor(d, h) { // распашная дверь: полотно в �
     [-1, 1].forEach(s => { leaf.add(box(0.13, 0.018, 0.018, M.steel, W - 0.12, 1.0, s * 0.045)); leaf.add(box(0.04, 0.04, 0.012, M.steel, W - 0.07, 1.0, s * 0.026)); });
   }
   leaf.position.set(hx, 0, hz); leaf.rotation.y = -ang; g.add(leaf);
+  { // линия хода створки на полу, как на чертеже
+    const a0 = Math.atan2(cz - hz, cx - hx); let da = ang - a0; da = Math.atan2(Math.sin(da), Math.cos(da));
+    if (Math.abs(da) > 0.05) {
+      const pts = []; for (let i = 0; i <= 32; i++) { const t = a0 + da * i / 32; pts.push(new THREE.Vector3(hx + W * Math.cos(t), 0.012, hz + W * Math.sin(t))); }
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), SWING_MAT));
+    }
+  }
   // коробка и перемычка — на всю ширину проёма от стены до стены и на всю толщину стены
   const [ax, az] = d.a || [hx - ux * 0.05, hz - uz * 0.05], [bx, bz] = d.b || [cx + ux * 0.05, cz + uz * 0.05];
-  const OW = Math.hypot(bx - ax, bz - az), t = Math.max(d.t || 0.12, 0.08), mx = (ax + bx) / 2 + nx * (d.off || 0), mz = (az + bz) / 2 + nz * (d.off || 0), a2 = Math.atan2(uz, ux);
+  const OW = Math.hypot(bx - ax, bz - az), t = (d.t > 0.4 ? 0.15 : Math.max(d.t || 0.12, 0.08)), mx = (ax + bx) / 2 + nx * (d.off || 0), mz = (az + bz) / 2 + nz * (d.off || 0), a2 = Math.atan2(uz, ux);
   const fr = new THREE.Group(); fr.position.set(mx, 0, mz); fr.rotation.y = -a2; g.add(fr);
   const fh = Math.min(DH, h - 0.004);
   [-1, 1].forEach(s => fr.add(box(0.045, fh, t + 0.012, M.doorframe, s * (OW / 2 - 0.022), fh / 2, 0)));

@@ -459,8 +459,8 @@ function buildDoor(d, h) { // распашная дверь: полотно в �
   const OW = Math.hypot(bx - ax, bz - az), t = (d.t > 0.4 ? 0.15 : Math.max(d.t || 0.12, 0.08)), mx = (ax + bx) / 2 + nx * (d.off || 0), mz = (az + bz) / 2 + nz * (d.off || 0), a2 = Math.atan2(uz, ux);
   const fr = new THREE.Group(); fr.position.set(mx, 0, mz); fr.rotation.y = -a2; g.add(fr);
   const fh = Math.min(DH, h - 0.004);
-  [-1, 1].forEach(s => fr.add(box(0.045, fh, t + 0.012, M.doorframe, s * (OW / 2 - 0.022), fh / 2, 0)));
-  if (h > DH) fr.add(box(OW, 0.05, t + 0.012, M.doorframe, 0, DH - 0.025, 0), box(OW + 0.04, h - DH - 0.004, t, M.wall, 0, DH + (h - DH - 0.004) / 2, 0));
+  if (!d.noframe) [-1, 1].forEach(s => fr.add(box(0.045, fh, t + 0.012, M.doorframe, s * (OW / 2 - 0.022), fh / 2, 0)));
+  if (h > DH && !d.noframe) fr.add(box(OW, 0.05, t + 0.012, M.doorframe, 0, DH - 0.025, 0), box(OW + 0.04, h - DH - 0.004, t, M.wall, 0, DH + (h - DH - 0.004) / 2, 0));
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.name = 'Дверь'; } });
   return g;
 }
@@ -489,7 +489,7 @@ function buildWalls(plan, h) {
       if (h > head) wg.add(box(L, h - head - 0.004, T, M.wall, 0, head + (h - head - 0.004) / 2, 0)); // чуть ниже стены, чтобы не мерцало
       if (win.full) {   // витраж на балкон: три секции, средняя — стеклянная дверь с ручкой
         for (const k of [-1, 1]) wg.add(box(0.05, gh, 0.08, M.frame, k * L / 6, gh / 2, 0));
-        wg.add(box(L / 3 - 0.05, 0.05, 0.06, M.frame, 0, 2.1, 0));
+        if (h > 2.15) wg.add(box(L / 3 - 0.05, 0.05, 0.06, M.frame, 0, 2.1, 0));   // фрамуга двери — только при полных стенах
         for (const s of [-1, 1]) wg.add(box(0.025, 0.25, 0.025, M.steel, L / 6 - 0.12, 1.05, s * 0.05));
       }
     }
@@ -822,12 +822,17 @@ const B = {
       g.add(box(L / n - 0.012, H, W, M.locker, x, H / 2, 0), box(0.012, 0.1, 0.02, M.steel, x + L / n / 2 - 0.05, H * 0.55, (f.flip ? -1 : 1) * (W / 2 + 0.01))); }
     g.position.set(cx, 0, cz); g.rotation.y = horiz ? 0 : Math.PI / 2; return g;
   },
-  shower(f) { // душевая кабина: поддон и стеклянное ограждение
-    const { cx, cz, w, d } = rectInfo(f.r), g = new THREE.Group();
-    g.add(box(w - 0.02, 0.06, d - 0.02, M.tray, cx, 0.03, cz));
-    const gl = (ww, dd, x, z) => { const m = box(ww, 1.9, dd, M.glass, x, 1.0, z); m.castShadow = false; return m; };
-    g.add(gl(w, 0.012, cx, cz - d / 2), gl(w, 0.012, cx, cz + d / 2), gl(0.012, d, cx - w / 2, cz), gl(0.012, d, cx + w / 2, cz));
-    g.add(cyl(0.012, 1.1, M.steel, cx - w / 2 + 0.08, 1.45, cz - d / 2 + 0.08, 8), cyl(0.09, 0.015, M.steel, cx - w / 2 + 0.16, 2.0, cz - d / 2 + 0.16, 16));
+  shower(f) { // душевая: поддон, стекло только с открытых сторон (у стен стекла нет), лейка на стене; open — ниша без стекла
+    const { cx, cz, w, d } = rectInfo(f.r), g = new THREE.Group(), [x0, z0, x1, z1] = f.r, W = f.walls || [];
+    g.add(box(w - 0.02, 0.05, d - 0.02, M.tray, cx, 0.025, cz));
+    const GH = 1.95, gl = (ww, dd, x, z) => { const m = box(ww, GH, dd, M.glass, x, 0.05 + GH / 2, z); m.castShadow = false; return m; };
+    if (!f.open) {
+      if (!W.includes('y0')) g.add(gl(w, 0.01, cx, z0)); if (!W.includes('y1')) g.add(gl(w, 0.01, cx, z1));
+      if (!W.includes('x0')) g.add(gl(0.01, d, x0, cz)); if (!W.includes('x1')) g.add(gl(0.01, d, x1, cz));
+    }
+    const side = W[0] || 'y0', hx = side === 'x0' ? x0 + 0.03 : side === 'x1' ? x1 - 0.03 : cx, hz = side === 'y0' ? z0 + 0.03 : side === 'y1' ? z1 - 0.03 : cz;
+    const ix = side === 'x0' ? 1 : side === 'x1' ? -1 : 0, iz = side === 'y0' ? 1 : side === 'y1' ? -1 : 0;
+    g.add(cyl(0.012, 1.15, M.steel, hx, 1.5, hz, 8), cyl(0.11, 0.012, M.steel, hx + ix * 0.2, 2.07, hz + iz * 0.2, 20), box(0.18, 0.06, 0.05, M.steel, hx + ix * 0.03, 1.05, hz + iz * 0.03));
     return g;
   },
   itable(f) { // инструментальный столик на колёсах
@@ -1047,7 +1052,7 @@ function buildFurniture(plan) {
   for (const f of plan.furniture) {
     const o = (B[f.t] || B.box)(f);
     o.traverse(c => { if (c.isMesh) { c.userData.name = f.n; c.castShadow = c.receiveShadow = true; } });
-    o.userData.name = f.n; if (f.t === 'mirror' || f.t === 'towel') { o.userData.onWall = true; clipWall(o); }   // настенное режем по той же высоте, что и стены
+    o.userData.name = f.n; if (f.t === 'mirror' || f.t === 'towel' || f.t === 'shower') { o.userData.onWall = true; clipWall(o); }   // настенное режем по той же высоте, что и стены
     g.add(o);
   }
   return g;
@@ -1425,7 +1430,7 @@ renderer.setAnimationLoop(now => {
   el.addEventListener('click', close);
   setTimeout(() => { if (window.__introT === undefined) close(); }, 6000);
 })();
-window.__ready = true; window.__viewer = { camera, controls, THREE, get bounds(){ return bounds }, setOrtho(){ camera.fov=7; camera.updateProjectionMatrix(); camera.position.set(0,bounds.size*11,0.001); controls.target.set(0,0,0); controls.update(); } };
+window.__ready = true; window.__viewer = { camera, controls, THREE, scene, get bounds(){ return bounds }, setOrtho(){ camera.fov=7; camera.updateProjectionMatrix(); camera.position.set(0,bounds.size*11,0.001); controls.target.set(0,0,0); controls.update(); } };
 </script>
 </body>
 </html>

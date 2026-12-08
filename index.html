@@ -548,7 +548,7 @@ function paintFloors(plan, x0, y0, x1, y1) {
   const ox = 0, oz = 0;
   for (const r of plan.rooms) {
     if (!r.poly || r.poly.length < 3) continue;
-    const f = FLOOR[r.kind] || FLOOR.hall;
+    const FL = plan.palette && plan.palette.floors ? Object.assign({}, FLOOR, plan.palette.floors) : FLOOR, f = FL[r.kind] || FL.hall;
     c.save(); c.beginPath(); r.poly.forEach(([px, py], i) => { const a = X(px - ox), b = Y(py - oz); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.closePath();
     c.fillStyle = f[0]; c.fill(); c.clip();
     if (f[1]) {
@@ -1173,7 +1173,7 @@ function paletteFor(plan) {   // свои цвета отделки для эт�
   if (!plan.palette) return BASE;
   if (plan._M) return plan._M;
   const P = Object.assign({}, BASE);
-  for (const [k, v] of Object.entries(plan.palette)) {
+  for (const [k, v] of Object.entries(plan.palette)) { if (k === 'floors') continue;
     const m = (BASE[v.from || k] || BASE.wood).clone(); m.color.set(v.color); if (v.plain) m.map = null;
     if (v.rough != null) m.roughness = v.rough; if (v.metal != null) m.metalness = v.metal; m.needsUpdate = true; P[k] = m;
   }

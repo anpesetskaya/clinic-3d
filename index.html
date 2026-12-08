@@ -234,7 +234,7 @@ try {
   throw e;
 }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = true; renderer.localClippingEnabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -709,12 +709,19 @@ const B = {
   },
   hob(f) { const g = new THREE.Group(); g.add(box(0.58, 0.01, 0.5, M.dark, f.p[0], 0.905, f.p[1])); return g; },
   tray(f) { const { cx, cz, w, d } = rectInfo(f.r), g = new THREE.Group(); g.add(box(w - 0.02, 0.03, d - 0.02, M.tray, cx, 0.015, cz)); return g; },
-  mirror(f) { // зеркало на стене над раковиной
-    const g = new THREE.Group(), [x, z] = f.p, w = f.w || 0.7;
+  mirror(f) { // зеркало на стене: прямоугольное, круглое или овальное (капсула); e — высота центра, hgt — высота зеркала
+    const g = new THREE.Group(), [x, z] = f.p, w = f.w || 0.7, H = f.hgt || 0.8, e = f.e || 1.47;
     g.position.set(x, 0, z); g.rotation.y = Math.atan2(f.nv[0], f.nv[1]);
-    g.add(box(w + 0.03, 0.83, 0.012, std(0x8c857b, 0.5), 0, 1.47, 0.006));
-    const glass = new THREE.MeshStandardMaterial({ color: 0xc4d1d7, roughness: 0.12, metalness: 0.15 });
-    g.add(box(w, 0.8, 0.012, glass, 0, 1.47, 0.016));
+    const glass = f.screen ? M.screen : new THREE.MeshStandardMaterial({ color: 0xc9d3d6, roughness: 0.08, metalness: 0.35 }), rim = std(f.rim || 0x2b2b2b, 0.45, { metalness: 0.3 });
+    if (f.shape === 'round' || f.shape === 'oval') {
+      const r = w / 2, L = f.shape === 'oval' ? Math.max(0, H - w) : 0, mk = (rr, m, dz) => {
+        const sh = new THREE.Shape(); sh.absarc(0, L / 2, rr, 0, Math.PI, false); sh.absarc(0, -L / 2, rr, Math.PI, Math.PI * 2, false);
+        const ms = new THREE.Mesh(new THREE.ShapeGeometry(sh, 32), m); ms.position.set(0, e, dz); return ms; };
+      g.add(mk(r + 0.012, rim, 0.004), mk(r, glass, 0.008));
+      if (f.glow) { const gl = mk(r + 0.03, std(0xfff1d6, 0.4, { emissive: 0xffe2b0, emissiveIntensity: 0.8 }), 0.002); g.add(gl); }
+    } else {
+      g.add(box(w + 0.024, H + 0.024, 0.012, rim, 0, e, 0.006), box(w, H, 0.012, glass, 0, e, 0.016));
+    }
     return g;
   },
   towel(f) { // водяной полотенцесушитель-лесенка с полотенцем
@@ -1029,12 +1036,16 @@ function buildPeople(plan) { // условные фигуры людей для 
   });
   return g;
 }
+const CUT_PLANE = new THREE.Plane(new THREE.Vector3(0, -1, 0), CUT_H);
+function clipWall(o) {   // зеркала, ТВ, сушители: при срезе стен видна только часть ниже среза — как у самих стен и окон
+  o.traverse(c => { if (c.isMesh) { if (!c.userData.ownMat) { c.material = c.material.clone(); c.userData.ownMat = true; } c.material.clippingPlanes = state.cut ? [CUT_PLANE] : null; c.material.needsUpdate = true; } });
+}
 function buildFurniture(plan) {
   const g = new THREE.Group();
   for (const f of plan.furniture) {
     const o = (B[f.t] || B.box)(f);
     o.traverse(c => { if (c.isMesh) { c.userData.name = f.n; c.castShadow = c.receiveShadow = true; } });
-    o.userData.name = f.n;
+    o.userData.name = f.n; if (f.t === 'mirror' || f.t === 'towel') { o.userData.onWall = true; clipWall(o); }   // настенное режем по той же высоте, что и стены
     g.add(o);
   }
   return g;
@@ -1278,7 +1289,7 @@ document.querySelectorAll('.row').forEach(r => {
     if (k === 'people') peopleGroup.visible = state.people;
     if (k === 'labels') labelsEl.style.display = state.labels ? '' : 'none';
     syncQuick();
-    if (k === 'cut') { root.remove(wallsGroup); wallsGroup = buildWalls(current, state.cut ? CUT_H : WALL_H); root.add(wallsGroup); }
+    if (k === 'cut') { root.remove(wallsGroup); wallsGroup = buildWalls(current, state.cut ? CUT_H : WALL_H); root.add(wallsGroup);  furnGroup.children.forEach(o => { if (o.userData.onWall) clipWall(o); }); }
     if (k === 'scheme') floorMesh.material = state.scheme ? floorMatScheme : floorMatPlain;
     if (k === 'spin') controls.autoRotate = state.spin;
     if (k === 'others' && othersGroup) othersGroup.visible = state.others;

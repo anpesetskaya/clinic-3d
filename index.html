@@ -290,7 +290,8 @@ const BASE = {
   doorframe: new THREE.MeshStandardMaterial({ color: 0x5c4232, roughness: 0.5 }),
   pad: new THREE.MeshStandardMaterial({ color: 0x4d5a66, roughness: 0.8 }),
   blanket: new THREE.MeshStandardMaterial({ color: 0xe9e0d2, roughness: 1 }),
-  locker: new THREE.MeshStandardMaterial({ color: 0xd4dbe0, roughness: 0.55 }),
+  locker: new THREE.MeshStandardMaterial({ color: 0xe6e4df, roughness: 0.5 }),
+  fridge: new THREE.MeshStandardMaterial({ color: 0xa8a6a1, roughness: 0.3, metalness: 0.6 }),
   lampglow: new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: 0xfff0c0, emissiveIntensity: 0.9, roughness: 0.4 }),
 };
 const std = (color, roughness = 0.6, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
@@ -538,7 +539,7 @@ function paintWalls(g, plan) {
 }
 
 // пол по рендерам: камень в холлах, дерево в палатах и кабинетах, плитка в мокрых зонах, медицинский ПВХ в чистой зоне
-const FLOOR = { hall: ['#e7dfd2', '#d3c9ba', 0.6, 1.2], wood: ['#d6c3a6', '#c5af90', 0.18, 1.2], wet: ['#dcd6cc', '#c7beb1', 0.3, 0.3], clean: ['#dde0dc', null, 0, 0] };
+const FLOOR = { hall: ['#e7dfd2', '#d3c9ba', 0.6, 1.2], wood: ['#d6c3a6', '#c5af90', 0.18, 1.2], wet: ['#dcd6cc', '#c7beb1', 0.3, 0.3], clean: ['#dde0dc', null, 0, 0], porc: ['#cdc6bc', '#bdb5aa', 0.6, 0.6] };
 function paintFloors(plan, x0, y0, x1, y1) {
   const P = 110, W = Math.round((x1 - x0) * P), H = Math.round((y1 - y0) * P);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
@@ -809,7 +810,7 @@ const B = {
   lockers(f) { // шкафчики персонала
     const { cx, cz, w, d } = rectInfo(f.r), g = new THREE.Group(), horiz = w >= d, L = horiz ? w : d, W = horiz ? d : w, n = Math.max(1, Math.round(L / 0.4)), H = f.h || 1.9;
     for (let i = 0; i < n; i++) { const x = -L / 2 + L * (i + 0.5) / n;
-      g.add(box(L / n - 0.012, H, W, i % 2 ? M.cab : M.locker, x, H / 2, 0), box(0.012, 0.1, 0.02, M.steel, x + L / n / 2 - 0.05, H * 0.55, (f.flip ? -1 : 1) * (W / 2 + 0.01))); }
+      g.add(box(L / n - 0.012, H, W, M.locker, x, H / 2, 0), box(0.012, 0.1, 0.02, M.steel, x + L / n / 2 - 0.05, H * 0.55, (f.flip ? -1 : 1) * (W / 2 + 0.01))); }
     g.position.set(cx, 0, cz); g.rotation.y = horiz ? 0 : Math.PI / 2; return g;
   },
   shower(f) { // душевая кабина: поддон и стеклянное ограждение
@@ -1168,6 +1169,16 @@ function buildStack() {
   el.innerHTML = FLOOR_ORDER.map(id => PLANS.find(p => p.id === id) ? `<button data-id="${id}" title="${PLANS.find(p => p.id === id).title}">${names[id]}</button>` : '').join('');
   el.querySelectorAll('button').forEach(b => b.onclick = () => document.querySelector(`.plan[data-id="${b.dataset.id}"]`)?.click());
 }
+function paletteFor(plan) {   // свои цвета отделки для этажа (по его рендерам); фактуры (орех, штукатурка) сохраняются, если не сказано иначе
+  if (!plan.palette) return BASE;
+  if (plan._M) return plan._M;
+  const P = Object.assign({}, BASE);
+  for (const [k, v] of Object.entries(plan.palette)) {
+    const m = (BASE[v.from || k] || BASE.wood).clone(); m.color.set(v.color); if (v.plain) m.map = null;
+    if (v.rough != null) m.roughness = v.rough; if (v.metal != null) m.metalness = v.metal; m.needsUpdate = true; P[k] = m;
+  }
+  return (plan._M = P);
+}
 function load(plan) {
   const prevIdx = current ? floorIdx(current) : -1;
   if (plan.style && !plan._wallMap) {
@@ -1181,7 +1192,7 @@ function load(plan) {
     img.src = plan.style.walls; return;
   }
   current = plan;
-  M = plan.style ? Object.assign({}, BASE, DARK) : BASE;
+  M = plan.style ? Object.assign({}, BASE, DARK) : paletteFor(plan);
   state.scheme = false;
   document.querySelector('.row[data-t="scheme"]').classList.toggle('on', state.scheme);
   document.querySelector('.row[data-t="people"]').style.display = (plan.people && plan.people.length) ? '' : 'none';
